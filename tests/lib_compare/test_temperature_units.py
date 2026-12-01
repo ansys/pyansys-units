@@ -50,8 +50,7 @@ def test_pint_distinguishes_temperature_from_difference():
     )
     t1 = Quantity(1.0, ur.degC)
     t2 = Quantity(2.0, ur.degC)
-    t3 = t2 - t1
-    assert t3 == 1.0 * ur.delta_degree_Celsius
+    assert (t2 - t1) == 1.0 * ur.delta_degree_Celsius
 
 
 def test_ansunits_distinguishes_temperature_from_difference():
