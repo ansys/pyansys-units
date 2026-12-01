@@ -28,10 +28,10 @@ dependencies = [
 
 [project.optional-dependencies]
 doc = [
-    "ansys-sphinx-theme==1.9.0",
+    "ansys-sphinx-theme==1.12.1",
     "pdf2image==1.17.0",
-    "quarto-cli==1.10.19",
-    "matplotlib==3.10.9",
+    "quarto-cli==1.11.9",
+    "matplotlib==3.11.2",
     "numpydoc==1.11.0",
     "Sphinx==7.4.7",
     "sphinx-copybutton==0.5.2",
@@ -42,10 +42,10 @@ tests = [
     "numpy>=1.24,<3",
     "pandas>=3.0.0",
     "pandas-stubs>=2",
-    "pytest==9.1.1",
+    "pytest==9.2.0",
     "pytest-cov==7.1.0",
     "pytest-mock==3.17.0",
-    "pint==0.24.4"
+    "pint==0.26.2"
 ]
 additional = [
     "numpy>=1.24,<3",
@@ -57,15 +57,15 @@ additional = [
 # getting versions of matplotlib and numpy that are compatible is hard so we have this for CI
 ci_types = [
     "basedpyright",
-    "matplotlib==3.10.9",
+    "matplotlib==3.11.2",
     "pandas>=3.0.0",
     "pandas-stubs>=2",
     "pydantic>=2.11.7",
     "pydantic_core>=2.33.2",
-    "pytest==9.1.1",
+    "pytest==9.2.0",
     "pytest-cov==7.1.0",
     "pytest-mock==3.17.0",
-    "pint==0.24.4",
+    "pint==0.26.2",
     "black==26.10.1"
 ]
 
