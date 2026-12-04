@@ -30,8 +30,7 @@ import weakref
 
 import yaml
 
-from ansys.units._constants import _BaseUnitInfo
-from ansys.units._constants import _DerivedUnitInfo
+from ansys.units._constants import _BaseUnitInfo, _DerivedUnitInfo
 from ansys.units._constants import _aliases as _CONST_ALIASES
 from ansys.units._constants import _base_units as _CONST_BASE_UNITS
 from ansys.units._constants import _derived_units as _CONST_DERIVED_UNITS
