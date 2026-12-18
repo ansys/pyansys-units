@@ -3,6 +3,7 @@ API
 [Pp]y[Aa]nsys
 Pythonic
 Subdtype
+Synopsys
 accessor
 celsius
 delta_
