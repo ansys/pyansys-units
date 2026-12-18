@@ -35,8 +35,8 @@ the documentation for the development version or previously released versions.
 
 On the `PyAnsys Units Issues <https://github.com/ansys/pyansys-units/issues>`_ page, you can
 create issues to report bugs, and request new features. On the `PyAnsys Units Discussions
-<https://github.com/ansys/pyansys-units/discussions>`_ page or the `Discussions <https://discuss.ansys.com/>`_
-page on the Ansys Developer portal, you can post questions, share ideas, and get community feedback.
+<https://github.com/ansys/pyansys-units/discussions>`_ page or the `Synopsys site
+<https://synopsys.com/>`_, you can post questions, share ideas, and get community feedback.
 
 To reach the project support team, email `pyansys.core@ansys.com <pyansys.core@ansys.com>`_.
 
