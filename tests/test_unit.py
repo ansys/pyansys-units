@@ -711,6 +711,7 @@ def test_unsupported_tokens_are_unconfigured_units(expression: str, token: str):
         ("m/kelvn kelvn", "kelvn", 2),
         ("(kelvn)^2/m", "kelvn", 1),
         ("m·qqqqzzzz", "qqqqzzzz", 2),
+        ("m/xyz", "xyz", 2),
     ],
 )
 def test_unconfigured_unit_in_expression_reports_position(

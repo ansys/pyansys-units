@@ -331,10 +331,8 @@ def _tokenize(expression: str) -> list[_Token]:
             index += 1
         else:
             match = _NAME_PATTERN.match(expression, index)
-            if match is None:
-                raise UnitExpressionError(
-                    "unexpected character", expression, index, char
-                )
+            # the name pattern matches every character not handled above
+            assert match is not None
             text = match.group()
             if _NUMBER_PATTERN.fullmatch(text):
                 tokens.append(("number", float(text), index, text))
@@ -402,15 +400,13 @@ def _parse_terms(
                 new_terms: list[_Term] = []
             elif kind == "name":
                 new_terms = [(value, 1.0)]
-            elif kind == "open":
+            else:
                 new_terms, index = _parse_terms(expression, tokens, index)
                 if index >= len(tokens) or tokens[index][0] != "close":
                     raise _unit_expression_error(expression, "unmatched '('", token)
                 index += 1
                 if not new_terms:
                     raise _unit_expression_error(expression, "empty parentheses", token)
-            else:
-                raise _unit_expression_error(expression, "unexpected token", token)
 
             if pending is not None and pending[0] == "divide":
                 new_terms = [(name, -exp) for name, exp in new_terms]
@@ -481,15 +477,11 @@ def _check_expression_names(expression: str, tokens: list[_Token]) -> None:
         if kind != "name":
             continue
         try:
-            _, base, _ = _filter_unit_term(text)
+            _filter_unit_term(text)
         except UnconfiguredUnit as error:
             raise UnconfiguredUnit(
                 text, error.suggestions, position=position, expression=expression
             ) from None
-        if base not in _base_units and base not in _derived_units:
-            raise UnconfiguredUnit(
-                text, suggest_units(text), position=position, expression=expression
-            )
 
 
 def normalize_unit_expression(units: str) -> str:
