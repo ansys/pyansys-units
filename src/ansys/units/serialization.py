@@ -44,10 +44,16 @@ no registry defines them.
 
 from __future__ import annotations
 
-from collections.abc import Mapping, Sequence
+from collections.abc import Iterable, Mapping, Sequence
 import math
+import re
 from typing import Any, cast
 
+from ansys.units._unit_parsing import (
+    UnconfiguredUnit,
+    UnitExpressionError,
+    suggest_units,
+)
 from ansys.units.quantity import Quantity
 from ansys.units.unit import Unit
 from ansys.units.unit_registry import UnitRegistry
@@ -186,7 +192,7 @@ def resolve_unit(
             unit = Unit(name)
         except (ValueError, TypeError, KeyError) as error:
             if definition is None:
-                raise UnresolvableUnit(name) from error
+                raise _unresolvable(name, error, registry) from error
             return _unit_from_definition(name, definition)
 
     if definition is not None:
@@ -194,6 +200,28 @@ def resolve_unit(
         if not _same_definition(unit, expected):
             raise ConflictingUnitDefinition(name)
     return unit
+
+
+def _unresolvable(
+    name: str, error: Exception, registry: UnitRegistry | None
+) -> UnresolvableUnit:
+    """Build an :class:`UnresolvableUnit` that locates the failing part of ``name``."""
+    if isinstance(error, UnitExpressionError):
+        return UnresolvableUnit(
+            name,
+            reason=str(error),
+            token=error.token,
+            position=error.position,
+        )
+    token = error.token if isinstance(error, UnconfiguredUnit) else name
+    match = re.search(r"(?<![^\s/*·()^])" + re.escape(token) + r"(?![^\s/*·()^])", name)
+    extra = tuple(registry) if registry is not None else ()
+    return UnresolvableUnit(
+        name,
+        token=token,
+        position=match.start() if match else None,
+        suggestions=suggest_units(token, extra=extra),
+    )
 
 
 def _resolvable_by_name(unit: Unit) -> bool:
@@ -347,13 +375,42 @@ def _parse_array(text: str) -> list[Any]:
 
 
 class UnresolvableUnit(ValueError):
-    """Raised when a serialized unit name cannot be resolved."""
+    """
+    Raised when a serialized unit name cannot be resolved.
 
-    def __init__(self, name: str):
-        super().__init__(
+    Attributes
+    ----------
+    token : str
+        The part of the unit name that could not be resolved.
+    position : int or None
+        Zero-based index of ``token`` in the unit name, if it could be located.
+    suggestions : tuple of str
+        Known unit names that are similar to ``token``, closest first.
+    """
+
+    def __init__(
+        self,
+        name: str,
+        *,
+        reason: str | None = None,
+        token: str | None = None,
+        position: int | None = None,
+        suggestions: Iterable[str] = (),
+    ):
+        self.token = token if token is not None else name
+        self.position = position
+        self.suggestions = tuple(suggestions)
+        message = (
             f"Unit `{name}` cannot be resolved. Pass the UnitRegistry that defines "
             + "it, or set it with `set_application_registry`."
         )
+        if reason:
+            message += f" {reason}"
+        if self.suggestions:
+            message += (
+                " Did you mean " + ", ".join(f"`{s}`" for s in self.suggestions) + "?"
+            )
+        super().__init__(message)
 
 
 class ConflictingUnitDefinition(ValueError):

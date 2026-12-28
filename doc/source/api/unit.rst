@@ -28,5 +28,8 @@ Unit
 .. autoexception:: ansys.units.unit.UnconfiguredUnit
    :show-inheritance:
 
+.. autoexception:: ansys.units.unit.UnitExpressionError
+   :show-inheritance:
+
 .. autoexception:: ansys.units.unit.UnknownTableItem
    :show-inheritance:

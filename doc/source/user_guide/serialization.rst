@@ -71,6 +71,9 @@ Strings
 NumPy shortens the string of large arrays with ``...``. Such strings can't be
 parsed, so use ``to_dict()`` for large arrays.
 
+Unit strings can also be expressions such as ``m/s`` or ``kg/(m s)``. See
+:ref:`strings` for the grammar.
+
 Pickle
 ------
 
@@ -119,4 +122,5 @@ When loading, a unit name is looked up in this order:
 If the stored definition of a custom unit differs from the unit with the same name
 in the registry, loading raises a ``ConflictingUnitDefinition`` error rather than
 returning wrong values. A unit name that can't be resolved raises an
-``UnresolvableUnit`` error.
+``UnresolvableUnit`` error. Its ``token``, ``position``, and ``suggestions``
+attributes identify the unknown part of the name and list similar known units.
