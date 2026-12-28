@@ -185,6 +185,10 @@ class UnitExpressionError(ValueError):
         The offending token.
     """
 
+    expression: str
+    position: int
+    token: str
+
     def __init__(self, message: str, expression: str, position: int, token: str):
         super().__init__(f"{message} at position {position} in {expression!r}.")
         self.expression = expression
@@ -208,6 +212,11 @@ class UnconfiguredUnit(ValueError):
     expression : str or None
         The unit expression that contains ``token``, if any.
     """
+
+    token: str
+    suggestions: tuple[str, ...]
+    position: int | None
+    expression: str | None
 
     def __init__(
         self,
@@ -322,6 +331,10 @@ def _tokenize(expression: str) -> list[_Token]:
             index += 1
         else:
             match = _NAME_PATTERN.match(expression, index)
+            if match is None:
+                raise UnitExpressionError(
+                    "unexpected character", expression, index, char
+                )
             text = match.group()
             if _NUMBER_PATTERN.fullmatch(text):
                 tokens.append(("number", float(text), index, text))

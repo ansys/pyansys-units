@@ -388,6 +388,10 @@ class UnresolvableUnit(ValueError):
         Known unit names that are similar to ``token``, closest first.
     """
 
+    token: str
+    position: int | None
+    suggestions: tuple[str, ...]
+
     def __init__(
         self,
         name: str,

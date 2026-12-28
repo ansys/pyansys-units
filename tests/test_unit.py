@@ -517,7 +517,7 @@ def test_dim_to_units_defaults_to_si():
         ("J/(kg K)", "J kg^-1 K^-1"),
     ],
 )
-def test_unit_expression_normalises_to_canonical_form(expression, canonical):
+def test_unit_expression_normalises_to_canonical_form(expression: str, canonical: str):
     assert Unit(expression).name == canonical
     assert Quantity(2.0, expression).units.name == canonical
     assert Quantity.from_string(str(Quantity(2.0, expression))).units.name == canonical
@@ -544,7 +544,7 @@ def test_unit_expression_matches_canonical_dimensions():
     ],
 )
 def test_malformed_unit_expression_reports_position_and_token(
-    expression, position, token
+    expression: str, position: int, token: str
 ):
     with pytest.raises(UnitExpressionError) as error:
         Unit(expression)
@@ -580,7 +580,7 @@ def test_dot_separator_is_not_supported():
 
 
 @pytest.mark.parametrize("expression", ["m^2^3", "m^2s"])
-def test_caret_only_strings_keep_the_canonical_path(expression):
+def test_caret_only_strings_keep_the_canonical_path(expression: str):
     # Without any of ``/ * · ( )`` the string is not parsed as an expression, so
     # malformed exponents keep the original error.
     with pytest.raises(ValueError) as error:
@@ -634,7 +634,7 @@ def test_caret_only_strings_keep_the_canonical_path(expression):
         ("kg·m/s^2", "kg m s^-2"),
     ],
 )
-def test_unit_expression_edge_cases_normalise(expression, canonical):
+def test_unit_expression_edge_cases_normalise(expression: str, canonical: str):
     assert Unit(expression).name == canonical
 
 
@@ -646,7 +646,9 @@ def test_unit_expression_edge_cases_normalise(expression, canonical):
         ("m/s/s", "m s^-2"),
     ],
 )
-def test_unit_expression_edge_cases_match_dimensions(expression, dimensionally_equal):
+def test_unit_expression_edge_cases_match_dimensions(
+    expression: str, dimensionally_equal: str
+):
     assert Unit(expression).dimensions == Unit(dimensionally_equal).dimensions
 
 
@@ -676,7 +678,9 @@ def test_unit_expression_edge_cases_match_dimensions(expression, dimensionally_e
         ("m·/s", 2, "/"),
     ],
 )
-def test_malformed_unit_expression_edge_cases(expression, position, token):
+def test_malformed_unit_expression_edge_cases(
+    expression: str, position: int, token: str
+):
     with pytest.raises(UnitExpressionError) as error:
         Unit(expression)
     assert error.value.position == position
@@ -691,7 +695,7 @@ def test_malformed_unit_expression_edge_cases(expression, position, token):
         ("1e0/s", "1e0"),
     ],
 )
-def test_unsupported_tokens_are_unconfigured_units(expression, token):
+def test_unsupported_tokens_are_unconfigured_units(expression: str, token: str):
     with pytest.raises(UnconfiguredUnit) as error:
         Unit(expression)
     assert error.value.token == token
@@ -709,7 +713,9 @@ def test_unsupported_tokens_are_unconfigured_units(expression, token):
         ("m·qqqqzzzz", "qqqqzzzz", 2),
     ],
 )
-def test_unconfigured_unit_in_expression_reports_position(expression, token, position):
+def test_unconfigured_unit_in_expression_reports_position(
+    expression: str, token: str, position: int
+):
     with pytest.raises(UnconfiguredUnit) as error:
         Unit(expression)
     assert error.value.token == token
