@@ -492,7 +492,7 @@ def _check_expression_names(expression: str, tokens: list[_Token]) -> None:
             )
 
 
-def _normalize_unit_expression(units: str) -> str:
+def normalize_unit_expression(units: str) -> str:
     """
     Convert a unit expression into the canonical ``name^exponent`` form.
 

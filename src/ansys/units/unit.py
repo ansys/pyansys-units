@@ -41,8 +41,8 @@ from ansys.units._unit_parsing import UnconfiguredUnit as _UnconfiguredUnit
 from ansys.units._unit_parsing import UnitExpressionError as _UnitExpressionError
 from ansys.units._unit_parsing import (
     _filter_unit_term,
-    _normalize_unit_expression,
     _units_to_dim,
+    normalize_unit_expression,
 )
 from ansys.units.base_dimensions import BaseDimensions
 from ansys.units.dimensions import Dimensions
@@ -129,7 +129,7 @@ class Unit:
         preferred_units: PreferredUnits | PreferredUnitInput = None,
     ):
         if units:
-            units = _normalize_unit_expression(units)
+            units = normalize_unit_expression(units)
         if copy_from:
             if (units) and units != copy_from.name:
                 raise InconsistentDimensions()
