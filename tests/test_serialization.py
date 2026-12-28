@@ -340,6 +340,103 @@ def test_from_string_rejects_summarized_arrays():
         Quantity.from_string(str(large))
 
 
+@pytest.mark.parametrize(
+    ("text", "value", "units"),
+    [
+        ("3 m/s", 3.0, "m s^-1"),
+        ("[1 2] kg/(m s)", [1.0, 2.0], "kg m^-1 s^-1"),
+        ("4 W/m^2/K", 4.0, "W m^-2 K^-1"),
+    ],
+)
+def test_from_string_accepts_unit_expressions(
+    text: str, value: float | list[float], units: str
+):
+    quantity = Quantity.from_string(text)
+    assert quantity.units.name == units
+    assert str(quantity) == str(Quantity(value, units))
+
+
+def test_unresolvable_unit_reports_token_position_and_suggestions():
+    with pytest.raises(UnresolvableUnit) as error:
+        resolve_unit("m/kelvn")
+    assert error.value.token == "kelvn"
+    assert error.value.position == 2
+    assert "kelvin" in error.value.suggestions
+    assert "Did you mean" in str(error.value)
+
+
+def test_unresolvable_unit_reports_malformed_expression():
+    with pytest.raises(UnresolvableUnit) as error:
+        resolve_unit("m/(s")
+    assert error.value.token == "("
+    assert error.value.position == 2
+    assert "unmatched '('" in str(error.value)
+
+
+def test_unresolvable_position_is_first_occurrence_of_token():
+    # A repeated unknown token is located at its first occurrence only.
+    with pytest.raises(UnresolvableUnit) as error:
+        resolve_unit("m kelvn kelvn")
+    assert error.value.token == "kelvn"
+    assert error.value.position == 2
+
+
+@pytest.mark.parametrize(
+    ("text", "value", "units"),
+    [
+        ("5 m/s", 5.0, "m s^-1"),
+        ("-5 m/s", -5.0, "m s^-1"),
+        ("1.5e3 m/s", 1500.0, "m s^-1"),
+        ("5 m*s^-1", 5.0, "m s^-1"),
+        ("5 m·s^-1", 5.0, "m s^-1"),
+        ("5 (m s^-1)", 5.0, "m s^-1"),
+        ("1 m**2", 1.0, "m^2"),
+        ("1 kg/(m s)", 1.0, "kg m^-1 s^-1"),
+        ("1 W/m^2/K", 1.0, "W m^-2 K^-1"),
+        ("2 m^0.5/s", 2.0, "m^0.5 s^-1"),
+        ("1 m/(s/K)", 1.0, "m s^-1 K"),
+    ],
+)
+def test_from_string_accepts_more_unit_expressions(text: str, value: float, units: str):
+    quantity = Quantity.from_string(text)
+    assert quantity.value == pytest.approx(value)
+    assert quantity.units.name == units
+
+
+@pytest.mark.parametrize(
+    "expression",
+    ["m/s", "kg/(m s)", "W/m^2/K", "m/(s/K)", "kg·m/s^2", "(m/s)^-1", "m**2", "1/s"],
+)
+def test_quantity_with_unit_expression_round_trips_through_string(expression: str):
+    quantity = Quantity(5.0, expression)
+    assert str(quantity) == str(Quantity.from_string(str(quantity)))
+    assert Quantity.from_string(str(quantity)).units == quantity.units
+
+
+@pytest.mark.parametrize(
+    ("text", "token", "position"),
+    [
+        ("5 m/", "/", 1),
+        ("5 m*/s", "/", 2),
+        ("5 m/s)", ")", 3),
+        ("5 m/kelvn", "kelvn", 2),
+    ],
+)
+def test_from_string_reports_location_of_malformed_expression(
+    text: str, token: str, position: int
+):
+    with pytest.raises(UnresolvableUnit) as error:
+        Quantity.from_string(text)
+    assert error.value.token == token
+    assert error.value.position == position
+
+
+def test_unit_expression_arithmetic_uses_canonical_units():
+    product = Quantity(2.0, "m/s") * Quantity(3.0, "s")
+    assert product.units == Unit("m")
+    assert product.value == pytest.approx(6.0)
+
+
 # ---------------------------------------------------------------------------
 # Pickle and copies
 # ---------------------------------------------------------------------------

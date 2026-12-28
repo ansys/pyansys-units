@@ -33,6 +33,7 @@ from ansys.units import (
     UnitSystem,
 )
 from ansys.units._constants import _base_units
+from ansys.units._unit_parsing import UnitExpressionError
 from ansys.units.quantity import get_si_value
 from ansys.units.unit import (
     InconsistentDimensions,
@@ -497,3 +498,246 @@ def test_dim_to_units_defaults_to_si():
 
     dims = Dimensions({BaseDimensions.LENGTH: 1, BaseDimensions.TIME: -1})
     assert _dim_to_units(system=None, dimensions=dims) == "m s^-1"
+
+
+@pytest.mark.parametrize(
+    ("expression", "canonical"),
+    [
+        ("m/s", "m s^-1"),
+        ("kg/(m s)", "kg m^-1 s^-1"),
+        ("W/(m^2 K)", "W m^-2 K^-1"),
+        ("W/m^2/K", "W m^-2 K^-1"),
+        ("m*s^-1", "m s^-1"),
+        ("m·s^-1", "m s^-1"),
+        ("m**2", "m^2"),
+        ("(m s^-1)^2", "m^2 s^-2"),
+        ("1/s", "s^-1"),
+        ("m^0.5", "m^0.5"),
+        ("m/s^2", "m s^-2"),
+        ("J/(kg K)", "J kg^-1 K^-1"),
+    ],
+)
+def test_unit_expression_normalises_to_canonical_form(expression: str, canonical: str):
+    assert Unit(expression).name == canonical
+    assert Quantity(2.0, expression).units.name == canonical
+    assert Quantity.from_string(str(Quantity(2.0, expression))).units.name == canonical
+
+
+def test_unit_expression_matches_canonical_dimensions():
+    assert Unit("W/(m^2 K)").dimensions == Unit("W m^-2 K^-1").dimensions
+
+
+@pytest.mark.parametrize(
+    ("expression", "position", "token"),
+    [
+        ("m/", 1, "/"),
+        ("/s", 0, "/"),
+        ("m//s", 2, "/"),
+        ("*m", 0, "*"),
+        ("(m", 0, "("),
+        ("m/(s", 2, "("),
+        ("m)", 1, ")"),
+        ("()", 0, "("),
+        ("m**", 1, "**"),
+        ("m/s^2^3", 5, "^"),
+        ("2/s", 0, "2"),
+    ],
+)
+def test_malformed_unit_expression_reports_position_and_token(
+    expression: str, position: int, token: str
+):
+    with pytest.raises(UnitExpressionError) as error:
+        Unit(expression)
+    assert error.value.expression == expression
+    assert error.value.position == position
+    assert error.value.token == token
+    assert f"position {position}" in str(error.value)
+
+
+def test_unconfigured_unit_suggests_close_names():
+    with pytest.raises(UnconfiguredUnit) as error:
+        Quantity(1, "m/kelvn")
+    assert error.value.token == "kelvn"
+    assert "kelvin" in error.value.suggestions
+    assert "Did you mean" in str(error.value)
+    assert "`kelvin`" in str(error.value)
+
+
+def test_unconfigured_unit_without_suggestions_has_plain_message():
+    with pytest.raises(UnconfiguredUnit) as error:
+        Quantity(1, "m/qqqqzzzz")
+    assert error.value.suggestions == ()
+    assert str(error.value) == (
+        "`qqqqzzzz` is an unconfigured unit at position 2 in 'm/qqqqzzzz'."
+    )
+
+
+def test_dot_separator_is_not_supported():
+    # The optional '.' separator from the issue is not parsed; it joins the names.
+    with pytest.raises(UnconfiguredUnit) as error:
+        Unit("m.s^-1")
+    assert error.value.token == "m.s"
+
+
+@pytest.mark.parametrize("expression", ["m^2^3", "m^2s"])
+def test_caret_only_strings_keep_the_canonical_path(expression: str):
+    # Without any of ``/ * · ( )`` the string is not parsed as an expression, so
+    # malformed exponents keep the original error.
+    with pytest.raises(ValueError) as error:
+        Unit(expression)
+    assert not isinstance(error.value, UnitExpressionError)
+
+
+@pytest.mark.parametrize(
+    ("expression", "canonical"),
+    [
+        # whitespace around operators and at the ends
+        ("m / s", "m s^-1"),
+        ("m/ s", "m s^-1"),
+        ("  m/s  ", "m s^-1"),
+        ("m / (s) / K", "m s^-1 K^-1"),
+        # division is left to right, and a group inverts everything inside it
+        ("m/s/s", "m s^-2"),
+        ("m/(s/K)", "m s^-1 K"),
+        ("m/(s)", "m s^-1"),
+        ("m/(s^2)", "m s^-2"),
+        ("m/s m", "m^2 s^-1"),
+        ("1/m/s", "m^-1 s^-1"),
+        # groups, powers and implicit multiplication
+        ("((m))", "m"),
+        ("(m)^2", "m^2"),
+        ("(m)(s)", "m s"),
+        ("(m)/(s)(K)", "m s^-1 K"),
+        ("(m/s)^2", "m^2 s^-2"),
+        ("(m/s)^-1", "m^-1 s"),
+        ("m^2/s^2", "m^2 s^-2"),
+        ("m^-2/s", "m^-2 s^-1"),
+        ("m^1/s", "m s^-1"),
+        # exponents: signs, decimals, spaces, and a power on the divided factor
+        ("m**-1", "m^-1"),
+        ("m** 2", "m^2"),
+        ("m^+2", "m^2"),
+        ("m/s^ 2", "m s^-2"),
+        ("m/s^+2", "m s^-2"),
+        ("m^0.5/s", "m^0.5 s^-1"),
+        ("m/s^0.5", "m s^-0.5"),
+        # repeated names combine and zero exponents disappear
+        ("m*m", "m^2"),
+        ("m s/s", "m"),
+        ("m^2/m^2", ""),
+        # numeric factors equal to 1
+        ("1*m", "m"),
+        ("m*1", "m"),
+        ("1 / s", "s^-1"),
+        ("1.0/s", "s^-1"),
+        # the middle dot is a multiplication, as is '*'
+        ("kg·m/s^2", "kg m s^-2"),
+    ],
+)
+def test_unit_expression_edge_cases_normalise(expression: str, canonical: str):
+    assert Unit(expression).name == canonical
+
+
+@pytest.mark.parametrize(
+    ("expression", "dimensionally_equal"),
+    [
+        ("m/(s/K)", "m s^-1 K"),
+        ("(m/s)^-1", "m^-1 s"),
+        ("m/s/s", "m s^-2"),
+    ],
+)
+def test_unit_expression_edge_cases_match_dimensions(
+    expression: str, dimensionally_equal: str
+):
+    assert Unit(expression).dimensions == Unit(dimensionally_equal).dimensions
+
+
+@pytest.mark.parametrize(
+    ("expression", "position", "token"),
+    [
+        ("m*/s", 2, "/"),
+        ("m/*s", 2, "*"),
+        ("m/s)", 3, ")"),
+        ("m/()", 2, "("),
+        ("m()", 1, "("),
+        ("((m)", 0, "("),
+        ("(^2)", 1, "^"),
+        ("^2/s", 0, "^"),
+        ("m**^2", 1, "**"),
+        ("m/s^^2", 3, "^"),
+        ("m/s^x", 3, "^"),
+        ("m/s^2s", 3, "^"),
+        ("m/s^2.5.1", 3, "^"),
+        ("m/s^-", 3, "^"),
+        ("0/s", 0, "0"),
+        ("2*m", 0, "2"),
+        ("m/ 2", 3, "2"),
+        ("m s/", 3, "/"),
+        ("m/s·", 3, "·"),
+        # positions count characters, so a multi-byte '·' is one character
+        ("m·/s", 2, "/"),
+    ],
+)
+def test_malformed_unit_expression_edge_cases(
+    expression: str, position: int, token: str
+):
+    with pytest.raises(UnitExpressionError) as error:
+        Unit(expression)
+    assert error.value.position == position
+    assert error.value.token == token
+
+
+@pytest.mark.parametrize(
+    ("expression", "token"),
+    [
+        # signs and scientific notation are not part of the grammar
+        ("m/-s", "-s"),
+        ("1e0/s", "1e0"),
+    ],
+)
+def test_unsupported_tokens_are_unconfigured_units(expression: str, token: str):
+    with pytest.raises(UnconfiguredUnit) as error:
+        Unit(expression)
+    assert error.value.token == token
+
+
+@pytest.mark.parametrize(
+    ("expression", "token", "position"),
+    [
+        ("m/kelvn", "kelvn", 2),
+        ("kelvn/s", "kelvn", 0),
+        ("kg/(m qqqq)", "qqqq", 6),
+        # a cancelled term is still checked
+        ("m/kelvn kelvn", "kelvn", 2),
+        ("(kelvn)^2/m", "kelvn", 1),
+        ("m·qqqqzzzz", "qqqqzzzz", 2),
+        ("m/xyz", "xyz", 2),
+    ],
+)
+def test_unconfigured_unit_in_expression_reports_position(
+    expression: str, token: str, position: int
+):
+    with pytest.raises(UnconfiguredUnit) as error:
+        Unit(expression)
+    assert error.value.token == token
+    assert error.value.position == position
+    assert error.value.expression == expression
+    assert f"at position {position}" in str(error.value)
+
+
+def test_unconfigured_unit_in_expression_reports_suggestions_with_position():
+    with pytest.raises(UnconfiguredUnit) as error:
+        Quantity(1, "W/(m^2 kelvn)")
+    assert "kelvin" in error.value.suggestions
+    assert error.value.position == 7
+    assert "Did you mean `kelvin`?" in str(error.value)
+
+
+def test_unconfigured_unit_without_expression_has_no_position():
+    with pytest.raises(UnconfiguredUnit) as error:
+        Unit("m kelvn")
+    assert error.value.position is None
+    assert error.value.expression is None
+    assert str(error.value) == (
+        "`kelvn` is an unconfigured unit. Did you mean `kelvin`?"
+    )

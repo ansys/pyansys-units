@@ -359,8 +359,9 @@ class Quantity(Generic[ValT]):
         Parse a quantity from its string representation.
 
         Accepts the output of ``str(quantity)``, such as ``"5.0 m s^-1"`` or
-        ``"[1. 2. 3.] kg"``. Summarized NumPy output (containing ``...``) cannot
-        be parsed.
+        ``"[1. 2. 3.] kg"``. Unit expressions such as ``"3 m/s"`` or
+        ``"4 kg/(m s)"`` are also accepted. Summarized NumPy output (containing
+        ``...``) cannot be parsed.
 
         Parameters
         ----------

@@ -38,7 +38,12 @@ from ansys.units._constants import (
     _quantity_units_table,
 )
 from ansys.units._unit_parsing import UnconfiguredUnit as _UnconfiguredUnit
-from ansys.units._unit_parsing import _filter_unit_term, _units_to_dim
+from ansys.units._unit_parsing import UnitExpressionError as _UnitExpressionError
+from ansys.units._unit_parsing import (
+    _filter_unit_term,
+    _units_to_dim,
+    normalize_unit_expression,
+)
 from ansys.units.base_dimensions import BaseDimensions
 from ansys.units.dimensions import Dimensions
 from ansys.units.preferred_units import (
@@ -50,6 +55,7 @@ from ansys.units.quantity_tables.keys import QuantityKey
 from ansys.units.systems import UnitSystem
 
 UnconfiguredUnit = _UnconfiguredUnit
+UnitExpressionError = _UnitExpressionError
 
 if TYPE_CHECKING:
     import numpy as np
@@ -122,6 +128,8 @@ class Unit:
         copy_from: Unit | None = None,
         preferred_units: PreferredUnits | PreferredUnitInput = None,
     ):
+        if units:
+            units = normalize_unit_expression(units)
         if copy_from:
             if (units) and units != copy_from.name:
                 raise InconsistentDimensions()
