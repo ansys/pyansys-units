@@ -332,13 +332,12 @@ def _tokenize(expression: str) -> list[_Token]:
         else:
             match = _NAME_PATTERN.match(expression, index)
             # the name pattern matches every character not handled above
-            assert match is not None
-            text = match.group()
+            text = match.group() if match else expression[index]
             if _NUMBER_PATTERN.fullmatch(text):
                 tokens.append(("number", float(text), index, text))
             else:
                 tokens.append(("name", text, index, text))
-            index = match.end()
+            index += len(text)
     return tokens
 
 
