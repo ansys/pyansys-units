@@ -183,7 +183,7 @@ def test_array_compare():
         return
     import numpy as np
 
-    why_7s_scary: NDArray[np.floating] = np.array([7, 8, 9])
+    why_7s_scary: NDArray[np.integer] = np.array([7, 8, 9])
     assert Quantity(why_7s_scary, "kg") == Quantity(why_7s_scary, "kg")
     assert Quantity(why_7s_scary, "kg") != Quantity(np.array([1, 2, 3]), "kg")
     with pytest.raises(IncompatibleDimensions):

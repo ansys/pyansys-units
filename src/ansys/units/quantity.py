@@ -81,7 +81,9 @@ except Exception:
 DTypeT = TypeVar("DTypeT", bound="np.dtype", covariant=True)
 Vector: TypeAlias = "npt.NDArray[np.floating]"
 # Array values accepted by ``Quantity``: 1-D or 2-D sequences of numbers, or arrays.
-_ArrayInput: TypeAlias = "Sequence[float] | Sequence[Sequence[float]] | Vector"
+_ArrayInput: TypeAlias = (
+    "Sequence[float] | Sequence[Sequence[float]] | Vector | npt.NDArray[np.integer]"
+)
 
 if TYPE_CHECKING:
     import numpy.typing as npt
@@ -241,7 +243,7 @@ class Quantity(Generic[ValT]):
         ):
             raise ExcessiveParameters()
 
-        self._value: float | Vector
+        self._value: float | Vector | npt.NDArray[np.integer]
         self.unit = units
 
         if copy_from:
