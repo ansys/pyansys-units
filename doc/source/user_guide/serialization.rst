@@ -74,8 +74,8 @@ parsed, so use ``to_dict()`` for large arrays.
 Unit strings can also be expressions such as ``m/s`` or ``kg/(m s)``. See
 :ref:`strings` for the grammar.
 
-Scalar quantities can also be written in bracketed notation, which is common in
-settings and rules files. ``format(quantity, "bracket")`` produces it, and
+Scalar quantities can also be written in bracketed notation, such as
+``5.0 [m s^-1]``. ``format(quantity, "bracket")`` produces this notation, and
 ``from_string()`` parses it:
 
 .. code:: python
