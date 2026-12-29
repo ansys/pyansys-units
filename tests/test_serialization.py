@@ -327,6 +327,8 @@ def test_from_string_formats(text: str, value: float | list[Any], units: str):
         ("[1] [2] m", ValueError),
         ("[[1] m", ValueError),
         ("5 not_a_unit", ValueError),
+        ("2*x [m]", ValueError),
+        ("5 [m", ValueError),
     ],
 )
 def test_from_string_errors(text: object, error: type[Exception]):
@@ -338,6 +340,60 @@ def test_from_string_rejects_summarized_arrays():
     large = Quantity(np.arange(2000.0), "m")
     with pytest.raises(ValueError, match="summarized"):
         Quantity.from_string(str(large))
+
+
+@pytest.mark.parametrize(
+    ("text", "value", "units"),
+    [
+        ("5 [m s^-1]", 5.0, "m s^-1"),
+        ("5[m s^-1]", 5.0, "m s^-1"),
+        ("5 [ m s^-1 ]", 5.0, "m s^-1"),
+        ("0 [K]", 0.0, "K"),
+        ("1.2e-5 [kg m^-1 s^-1]", 1.2e-5, "kg m^-1 s^-1"),
+        ("0.5", 0.5, ""),
+        ("0.5 []", 0.5, ""),
+    ],
+)
+def test_from_string_accepts_bracketed_units(text: str, value: float, units: str):
+    quantity = Quantity.from_string(text)
+    assert quantity.units == Unit(units)
+    assert quantity.value == pytest.approx(value)
+
+
+@pytest.mark.parametrize(
+    ("quantity", "text"),
+    [
+        (Quantity(5.0, "m s^-1"), "5.0 [m s^-1]"),
+        (Quantity(0.0, "K"), "0.0 [K]"),
+        (Quantity(0.5, ""), "0.5 []"),
+        (Quantity(1.2e-5, "kg m^-1 s^-1"), "1.2e-05 [kg m^-1 s^-1]"),
+    ],
+)
+def test_format_bracket(quantity: Quantity, text: str):
+    assert format(quantity, "bracket") == text
+
+
+def test_format_bracket_applies_value_format():
+    assert format(Quantity(5.123456, "m"), "bracket.3") == "5.12 [m]"
+
+
+@pytest.mark.parametrize(
+    "quantity",
+    [Quantity(5.0, "m s^-1"), Quantity(1.2e-5, "kg m^-1 s^-1"), Quantity(0.5, "")],
+    ids=str,
+)
+def test_bracket_format_round_trip(quantity: Quantity):
+    assert Quantity.from_string(format(quantity, "bracket")) == quantity
+
+
+def test_format_bracket_rejects_arrays():
+    with pytest.raises(ValueError, match="scalar"):
+        format(Quantity([1.0, 2.0], "kg"), "bracket")
+
+
+def test_format_rejects_unknown_format_spec():
+    with pytest.raises(TypeError):
+        format(Quantity(1.0, "m"), "unknown")
 
 
 @pytest.mark.parametrize(
