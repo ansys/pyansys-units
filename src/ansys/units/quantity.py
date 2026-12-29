@@ -25,6 +25,7 @@
 from __future__ import annotations
 
 from collections.abc import Callable, Collection, Iterator, Mapping, Sequence
+from numbers import Real
 import operator
 from typing import (
     TYPE_CHECKING,
@@ -36,6 +37,8 @@ from typing import (
     TypeVar,
     overload,
 )
+
+from typing_extensions import override
 
 from ansys.units.base_dimensions import BaseDimensions
 from ansys.units.dimensions import Dimensions
@@ -78,7 +81,9 @@ except Exception:
 DTypeT = TypeVar("DTypeT", bound="np.dtype", covariant=True)
 Vector: TypeAlias = "npt.NDArray[np.floating]"
 # Array values accepted by ``Quantity``: 1-D or 2-D sequences of numbers, or arrays.
-_ArrayInput: TypeAlias = "Sequence[float] | Sequence[Sequence[float]] | Vector"
+_ArrayInput: TypeAlias = (
+    "Sequence[float] | Sequence[Sequence[float]] | Vector | npt.NDArray[np.integer]"
+)
 
 if TYPE_CHECKING:
     import numpy.typing as npt
@@ -238,7 +243,7 @@ class Quantity(Generic[ValT]):
         ):
             raise ExcessiveParameters()
 
-        self._value: float | Vector
+        self._value: float | Vector | npt.NDArray[np.integer]
         self.unit = units
 
         if copy_from:
@@ -360,8 +365,9 @@ class Quantity(Generic[ValT]):
 
         Accepts the output of ``str(quantity)``, such as ``"5.0 m s^-1"`` or
         ``"[1. 2. 3.] kg"``. Unit expressions such as ``"3 m/s"`` or
-        ``"4 kg/(m s)"`` are also accepted. Summarized NumPy output (containing
-        ``...``) cannot be parsed.
+        ``"4 kg/(m s)"`` are also accepted, as is bracketed notation such as
+        ``"5 [m s^-1]"`` (see ``format(quantity, "bracket")``). Summarized NumPy
+        output (containing ``...``) cannot be parsed.
 
         Parameters
         ----------
@@ -597,7 +603,8 @@ class Quantity(Generic[ValT]):
         return len(self.value)
 
     def __getitem__(self: Quantity[Vector], idx: Any) -> Quantity[Any]:
-        item = self.value[idx]
+        raw: Any = self.value
+        item: Any = raw[idx]
         if getattr(item, "ndim", 0) == 0:
             item = float(item)
         return Quantity(value=item, units=self.units)
@@ -636,6 +643,24 @@ class Quantity(Generic[ValT]):
 
     def __str__(self) -> str:
         return f"{self.value} {self.units.name}"
+
+    @override
+    def __format__(self, format_spec: str) -> str:
+        """
+        Format the quantity.
+
+        ``format(quantity, "bracket")`` returns bracketed notation such as ``"5.0 [m
+        s^-1]"``, which :meth:`from_string` parses. A value format can follow
+        ``bracket``, for example ``"bracket.3"``. Only scalar values are supported.
+        """
+        if not format_spec:
+            return str(self)
+        if not format_spec.startswith("bracket"):
+            return super().__format__(format_spec)
+        if not isinstance(self.value, Real):
+            raise ValueError("Bracket notation supports only scalar values.")
+        value_spec = format_spec[len("bracket") :]
+        return f"{format(self.value, value_spec)} [{self.units.name}]"
 
     def __repr__(self) -> str:
         return f'Quantity({self.value}, "{self.units.name}")'

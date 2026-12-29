@@ -924,19 +924,15 @@ class TestArrayEdgeCases:
         assert np.array_equal(result.value, expected)
 
     def test_array_with_complex_numbers(self):
-        """Test that complex numbers raise appropriate error."""
+        """Test that complex arrays are stored unchanged."""
+        from typing import Any, cast
+
         import numpy as np
 
-        # Complex numbers might not be supported
         complex_arr = np.array([1 + 2j, 3 + 4j])
-        # This may or may not be supported depending on implementation
-        try:
-            q = Quantity(complex_arr, "m")
-            # If supported, verify it works
-            assert q.value[0] == 1 + 2j
-        except (TypeError, ValueError):
-            # If not supported, that's also acceptable
-            pass
+        # Complex dtypes work at runtime but are outside the declared input types.
+        q = Quantity(cast(Any, complex_arr), "m")
+        assert np.array_equal(np.asarray(q.value), complex_arr)
 
 
 # =============================================================================

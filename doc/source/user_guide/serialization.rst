@@ -74,6 +74,18 @@ parsed, so use ``to_dict()`` for large arrays.
 Unit strings can also be expressions such as ``m/s`` or ``kg/(m s)``. See
 :ref:`strings` for the grammar.
 
+Scalar quantities can also be written in bracketed notation, such as
+``5.0 [m s^-1]``. ``format(quantity, "bracket")`` produces this notation, and
+``from_string()`` parses it:
+
+.. code:: python
+
+    format(Quantity(5.0, "m s^-1"), "bracket")  # "5.0 [m s^-1]"
+    format(Quantity(5.123456, "m"), "bracket.3")  # "5.12 [m]"
+    Quantity.from_string("5 [m s^-1]")  # Quantity (5.0, "m s^-1")
+
+Bracketed notation supports only scalar values.
+
 Pickle
 ------
 

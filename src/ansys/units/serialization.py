@@ -312,9 +312,13 @@ def _contains_none(value: Any) -> bool:
     return False
 
 
+# A number followed by units in square brackets, such as "5 [m s^-1]".
+_BRACKETED_PATTERN = re.compile(r"(?P<number>[^\[\]]+?)\s*\[(?P<units>[^\[\]]*)\]")
+
+
 def quantity_from_string(text: str, registry: UnitRegistry | None = None) -> Quantity:
     """
-    Parse the output of ``str(quantity)``.
+    Parse the output of ``str(quantity)`` or of bracketed notation.
 
     See :meth:`Quantity.from_string`.
     """
@@ -329,7 +333,11 @@ def quantity_from_string(text: str, registry: UnitRegistry | None = None) -> Qua
         value: Any = _parse_array(text[: end + 1])
         name = text[end + 1 :].strip()
     else:
-        number, _, name = text.partition(" ")
+        bracketed = _BRACKETED_PATTERN.fullmatch(text)
+        if bracketed:
+            number, name = bracketed.group("number", "units")
+        else:
+            number, _, name = text.partition(" ")
         try:
             value = float(number)
         except ValueError:
