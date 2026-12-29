@@ -57,6 +57,7 @@ additional = [
 # getting versions of matplotlib and numpy that are compatible is hard so we have this for CI
 ci_types = [
     "basedpyright==1.40.2",
+    "numpy>=1.24,<3",
     "matplotlib==3.11.2",
     "pandas>=3.0.0",
     "pandas-stubs>=2",

@@ -42,7 +42,7 @@ jobs:
         run: uv tool install basedpyright==1.40.2
 
       - name: "Install extras"
-        run: uv pip install -e ".[ci_types]"
+        run: uv pip install -e ".[tests,additional,ci_types]"
 
       - name: "Check Type hints"
         run: basedpyright --baselinemode=auto

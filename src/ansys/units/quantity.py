@@ -603,7 +603,8 @@ class Quantity(Generic[ValT]):
         return len(self.value)
 
     def __getitem__(self: Quantity[Vector], idx: Any) -> Quantity[Any]:
-        item = self.value[idx]
+        raw: Any = self.value
+        item: Any = raw[idx]
         if getattr(item, "ndim", 0) == 0:
             item = float(item)
         return Quantity(value=item, units=self.units)
