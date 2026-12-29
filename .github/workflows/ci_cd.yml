@@ -39,7 +39,7 @@ jobs:
         run: uv venv --clear
 
       - name: "Install basedpyright"
-        run: uv tool install basedpyright
+        run: uv tool install basedpyright==1.40.2
 
       - name: "Install extras"
         run: uv pip install -e ".[ci_types]"
