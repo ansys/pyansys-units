@@ -269,6 +269,47 @@ def test_prohibited_offset_unit_operation_error():
     assert "'C'" in str(error) and "'*'" in str(error)
 
 
+@pytest.mark.parametrize(
+    ("name", "reference"),
+    [
+        ("psig", "gauge"),
+        ("barg", "gauge"),
+        ("Pag", "gauge"),
+        ("kPag", "gauge"),
+        ("psia", None),
+        ("bara", None),
+        ("Paa", None),
+        ("Pa", None),
+        ("psi", None),
+        ("delta_psi", "difference"),
+        ("delta_bar", "difference"),
+        ("delta_Pa", "difference"),
+        ("Pag s", None),
+    ],
+)
+def test_pressure_reference(name: str, reference: str | None):
+    assert Unit(name).pressure_reference == reference
+
+
+@pytest.mark.parametrize("name", ["Pa g", "Pa a", "psi g", "bar a"])
+def test_pressure_reference_must_be_attached_to_unit_name(name: str):
+    with pytest.raises(UnitExpressionError, match="must be attached"):
+        Unit(name)
+
+
+@pytest.mark.parametrize(
+    ("name", "expected"),
+    [
+        ("psig", "delta_psi"),
+        ("barg", "delta_bar"),
+        ("Pag", "delta_Pa"),
+        ("kPag", "delta_Pa"),
+    ],
+)
+def test_to_pressure_difference(name: str, expected: str):
+    assert Unit(name).to_pressure_difference() == Unit(expected)
+
+
 def test_units_from_dimensions():
     dims = BaseDimensions
     kg = Unit(dimensions=Dimensions({dims.MASS: 1}))

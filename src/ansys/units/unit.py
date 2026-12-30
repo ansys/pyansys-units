@@ -139,6 +139,7 @@ class Unit:
             units = _table_to_units(table=table)
 
         if units:
+            _check_pressure_suffix(units)
             self._name = _condense(units)
             _dimensions = _units_to_dim(units=units)
             self._dimensions = Dimensions(_dimensions)
@@ -341,6 +342,36 @@ class Unit:
         raise ValueError(
             f"No temperature difference unit is configured for '{self.name}'."
         )
+
+    @property
+    def pressure_reference(self) -> str | None:
+        """
+        Reference of a pressure unit.
+
+        Returns ``"gauge"`` for gauge pressures (relative to ambient pressure),
+        ``"difference"`` for pressure differences, and ``None`` for absolute pressures
+        and for units that are not pressures.
+        """
+        return _pressure_reference_of(self._name)
+
+    def to_pressure_difference(self) -> "Unit":
+        """
+        Get the pressure difference unit with the same scale as this unit.
+
+        Returns
+        -------
+        Unit
+            Pressure difference unit with the same scaling factor. If no configured
+            difference unit has that scale, such as for ``kPag``, ``delta_Pa`` is
+            returned.
+        """
+        for name, info in _derived_units.items():
+            if (
+                info.get("reference") == "difference"
+                and Unit(name).si_scaling_factor == self.si_scaling_factor
+            ):
+                return Unit(name)
+        return Unit("delta_Pa")
 
     @property
     def dimensions(self) -> Dimensions:
@@ -807,6 +838,57 @@ def _check_offset_unit_prefixes(name: str) -> None:
             raise PrefixedOffsetUnit(term, base)
 
 
+_PRESSURE_DIMENSIONS = Dimensions(
+    {BaseDimensions.MASS: 1, BaseDimensions.LENGTH: -1, BaseDimensions.TIME: -2}
+)
+
+
+def _pressure_reference_of(name: str) -> str | None:
+    """
+    Get the pressure reference of a single-term unit name.
+
+    Only a single term, such as ``psig`` or ``kPag``, can carry a reference, so compound
+    expressions such as ``Pag s`` return ``None``.
+    """
+    if " " in name:
+        return None
+    if name in _derived_units:
+        return _derived_units[name].get("reference")
+    try:
+        _, base, exponent = _filter_unit_term(name)
+    except _UnconfiguredUnit:
+        # Custom registered units are not configured, so they have no reference.
+        return None
+    if exponent != 1.0 or base not in _derived_units:
+        return None
+    return _derived_units[base].get("reference")
+
+
+def _check_pressure_suffix(units: str) -> None:
+    """
+    Reject a pressure reference written as a separate term, such as ``Pa g``.
+
+    The gauge and absolute forms must be attached to the unit name, for example ``Pag``
+    or ``psia``.
+    """
+    terms = units.split(" ")
+    for index in range(1, len(terms)):
+        term = terms[index]
+        if term not in ("g", "a"):
+            continue
+        prefix = " ".join(terms[:index])
+        if Dimensions(_units_to_dim(prefix)) == _PRESSURE_DIMENSIONS:
+            raise UnitExpressionError(
+                message=(
+                    "A pressure reference must be attached to the unit name, for "
+                    f"example 'Pa{term}' or 'psi{term}', not written as a separate term"
+                ),
+                expression=units,
+                position=len(" ".join(terms[:index])) + 1,
+                token=term,
+            )
+
+
 class InconsistentDimensions(ValueError):
     """Raised when units have inconsistent base dimensions."""
 
@@ -862,3 +944,22 @@ class UnknownTableItem(ValueError):
 
     def __init__(self, item: str):
         super().__init__(f"`{item}` is not a valid quantity table item.")
+
+
+class PressureReferenceError(ValueError):
+    """Raised when a pressure reference is missing, invalid, or not convertible."""
+
+    def __init__(self, message: str):
+        super().__init__(message)
+
+
+class ProhibitedPressureReferenceOperation(TypeError):
+    """Raised when an operation mixes gauge pressure with an incompatible pressure."""
+
+    def __init__(self, lhs: "Unit", rhs: "Unit", op: str):
+        super().__init__(
+            f"'{lhs.name}' {op} '{rhs.name}' is not supported for gauge pressures. "
+            + "Gauge pressures can only be combined with other gauge pressures or "
+            + "pressure differences. Convert an absolute pressure to gauge with "
+            + "`to(..., reference=...)` before combining."
+        )

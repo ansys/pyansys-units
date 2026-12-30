@@ -47,7 +47,9 @@ from ansys.units.quantity import (  # InvalidFloatUsage,
 )
 from ansys.units.unit import (
     IncorrectUnits,
+    PressureReferenceError,
     ProhibitedOffsetUnitOperation,
+    ProhibitedPressureReferenceOperation,
     ProhibitedTemperatureOperation,
 )
 
@@ -986,6 +988,104 @@ def test_offset_quantity_addition_and_subtraction_still_supported():
     assert t + Quantity(5.0, "delta_C") == Quantity(25.0, "C")
     assert (t - Quantity(5.0, "C")).units == Unit("delta_C")
     assert -t == Quantity(-20.0, "C")
+
+
+def test_gauge_to_absolute_requires_reference():
+    with pytest.raises(PressureReferenceError, match="requires a reference"):
+        Quantity(1.0, "psig").to("psia")
+
+
+@pytest.mark.parametrize("reference", [Quantity(1.0, "psig"), Quantity(1.0, "m")])
+def test_gauge_conversion_reference_must_be_absolute_pressure(reference: Quantity):
+    with pytest.raises(PressureReferenceError, match="must be an absolute pressure"):
+        Quantity(1.0, "psig").to("psia", reference=reference)
+
+
+def test_gauge_and_absolute_conversions_with_reference():
+    absolute = Quantity(1.0, "barg").to("Pa", reference=Quantity(101325.0, "Pa"))
+    assert absolute.units == Unit("Pa")
+    assert absolute.value == pytest.approx(201325.0)
+
+    gauge = Quantity(200000.0, "Pa").to("barg", reference=Quantity(1.0, "bar"))
+    assert gauge.units == Unit("barg")
+    assert gauge.value == pytest.approx(1.0)
+
+    reference = Quantity(14.5, "psia")
+    round_trip = Quantity(10.0, "psig").to("psia", reference=reference)
+    assert round_trip.to("psig", reference=reference).value == pytest.approx(10.0)
+
+
+def test_reference_is_keyword_only():
+    gauge = Quantity(1.0, "psig")
+    reference = Quantity(14.5, "psia")
+    with pytest.raises(TypeError):
+        gauge.to("psia", reference)  # pyright: ignore[reportCallIssue]
+
+
+def test_gauge_conversion_between_same_reference_needs_no_reference():
+    assert Quantity(1.0, "barg").to("kPag").value == pytest.approx(100.0)
+
+
+@pytest.mark.parametrize(
+    ("source", "target"), [("psig", "delta_psi"), ("delta_psi", "psig")]
+)
+def test_gauge_and_pressure_difference_conversion_prohibited(source: str, target: str):
+    with pytest.raises(PressureReferenceError, match="pressure difference"):
+        Quantity(1.0, source).to(target, reference=Quantity(14.5, "psia"))
+
+
+def test_gauge_minus_gauge_gives_pressure_difference():
+    difference = Quantity(20.0, "psig") - Quantity(10.0, "psig")
+    assert difference.units == Unit("delta_psi")
+    assert difference.value == pytest.approx(10.0)
+
+    kilopascal = Quantity(100.0, "kPag") - Quantity(50.0, "kPag")
+    assert get_si_value(kilopascal) == pytest.approx(50000.0)
+
+
+def test_gauge_plus_or_minus_pressure_difference_keeps_gauge_units():
+    higher = Quantity(10.0, "psig") + Quantity(5.0, "delta_psi")
+    assert higher.units == Unit("psig")
+    assert higher.value == pytest.approx(15.0)
+
+    reversed_sum = Quantity(5.0, "delta_psi") + Quantity(10.0, "psig")
+    assert reversed_sum.units == Unit("psig")
+    assert reversed_sum.value == pytest.approx(15.0)
+
+    lowered = Quantity(20.0, "psig") - Quantity(5.0, "delta_psi")
+    assert lowered.units == Unit("psig")
+    assert lowered.value == pytest.approx(15.0)
+
+
+@pytest.mark.parametrize(
+    ("lhs", "rhs"), [("psig", "psig"), ("psig", "psia"), ("psia", "psig")]
+)
+def test_gauge_pressure_addition_prohibited(lhs: str, rhs: str):
+    with pytest.raises(ProhibitedPressureReferenceOperation):
+        _ = Quantity(1.0, lhs) + Quantity(1.0, rhs)
+
+
+@pytest.mark.parametrize(
+    ("lhs", "rhs"), [("psia", "psig"), ("delta_psi", "psig"), ("psig", "psia")]
+)
+def test_gauge_pressure_subtraction_prohibited(lhs: str, rhs: str):
+    with pytest.raises(ProhibitedPressureReferenceOperation):
+        _ = Quantity(1.0, lhs) - Quantity(1.0, rhs)
+
+
+@pytest.mark.parametrize(
+    ("lhs", "rhs"), [("psig", "psia"), ("psia", "psig"), ("psig", "delta_psi")]
+)
+def test_gauge_pressure_comparison_prohibited(lhs: str, rhs: str):
+    with pytest.raises(ProhibitedPressureReferenceOperation, match="compared with"):
+        _ = Quantity(1.0, lhs) < Quantity(1.0, rhs)
+    with pytest.raises(ProhibitedPressureReferenceOperation, match="compared with"):
+        _ = Quantity(1.0, lhs) == Quantity(1.0, rhs)
+
+
+def test_gauge_pressure_comparison_allowed_for_matching_reference():
+    assert Quantity(1.0, "psig") < Quantity(1.0, "barg")
+    assert Quantity(10.0, "psig") == Quantity(10.0, "psig")
 
 
 def test_quantity_compatible_units():

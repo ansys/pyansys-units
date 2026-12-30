@@ -45,7 +45,12 @@ from ansys.units.dimensions import Dimensions
 from ansys.units.preferred_units import PreferredUnitInput, PreferredUnits
 from ansys.units.quantity_tables.keys import QuantityKey, UnitKey
 from ansys.units.systems import UnitSystem
-from ansys.units.unit import ProhibitedOffsetUnitOperation, Unit
+from ansys.units.unit import (
+    PressureReferenceError,
+    ProhibitedOffsetUnitOperation,
+    ProhibitedPressureReferenceOperation,
+    Unit,
+)
 
 try:
     import numpy as np
@@ -452,7 +457,12 @@ class Quantity(Generic[ValT]):
         """Number of elements in the quantity's value."""
         return int(getattr(self._value, "size", 1))
 
-    def to(self, to_units: Unit | str) -> "Quantity[ValT]":
+    def to(
+        self,
+        to_units: Unit | str,
+        *,
+        reference: Quantity | None = None,
+    ) -> "Quantity[ValT]":
         """
         Perform quantity conversions.
 
@@ -460,30 +470,78 @@ class Quantity(Generic[ValT]):
         ----------
         to_units : Unit or str
             Desired unit to convert to.
+        reference : Quantity, optional
+            Absolute pressure at ambient conditions, such as ``Quantity(101325, "Pa")``.
+            Required only when converting between a gauge pressure and an absolute
+            pressure. It is ignored for all other conversions.
 
         Returns
         -------
         Quantity
             Quantity instance in the desired units.
 
+        Raises
+        ------
+        PressureReferenceError
+            If a gauge pressure conversion has no valid ``reference``, or if the
+            conversion is between a gauge pressure and a pressure difference.
+
         Examples
         --------
         >>> speed_si = Quantity(value=5, units="m s^-1")
         >>> speed_bt = speed_si.to("ft s^-1")
+        >>> gauge = Quantity(10, "psig")
+        >>> absolute = gauge.to("psia", reference=Quantity(14.7, "psia"))
         """
 
         if not isinstance(to_units, Unit):
             to_units = Unit(units=to_units)
 
-        # Retrieve all SI required SI data and perform conversion
-        new_value = (
-            get_si_value(self) / to_units.si_scaling_factor
-        ) - to_units.si_offset
-
         if self.dimensions != to_units.dimensions:
             raise IncompatibleDimensions(from_unit=self.units, to_unit=to_units)
 
+        si_value = self._pressure_reference_si_value(to_units, reference)
+
+        # Retrieve all SI required SI data and perform conversion
+        new_value = (si_value / to_units.si_scaling_factor) - to_units.si_offset
+
         return cast(Quantity[ValT], Quantity(value=new_value, units=to_units))
+
+    def _pressure_reference_si_value(
+        self, to_units: Unit, reference: Quantity | None
+    ) -> ValT:
+        """
+        Get this quantity's SI value shifted to the reference of ``to_units``.
+
+        Gauge pressures are shifted by the absolute ``reference`` pressure, so ``gauge +
+        reference`` gives absolute pressure. Other conversions are unshifted.
+        """
+        si_value = get_si_value(self)
+        source_ref = self.units.pressure_reference
+        target_ref = to_units.pressure_reference
+        if source_ref == target_ref or "gauge" not in (source_ref, target_ref):
+            return si_value
+        if "difference" in (source_ref, target_ref):
+            raise PressureReferenceError(
+                f"Cannot convert between gauge pressure '{self.units.name}' and "
+                + f"pressure difference '{to_units.name}'."
+            )
+        if reference is None:
+            raise PressureReferenceError(
+                f"Converting between '{self.units.name}' and '{to_units.name}' "
+                + "requires a reference. Pass an absolute pressure with "
+                + "`reference=`, for example `reference=Quantity(101325, 'Pa')`."
+            )
+        if reference.units.pressure_reference is not None or (
+            reference.dimensions != self.dimensions
+        ):
+            raise PressureReferenceError(
+                f"Reference '{reference.units.name}' must be an absolute pressure."
+            )
+        reference_si = get_si_value(reference)
+        if source_ref == "gauge":
+            return cast("ValT", si_value + reference_si)
+        return cast("ValT", si_value - reference_si)
 
     def compatible_units(self) -> set[str]:
         """
@@ -555,6 +613,13 @@ class Quantity(Generic[ValT]):
             Quantity instance changed to or from relative units.
         """
         other = _other if isinstance(_other, Quantity) else Quantity(_other)
+
+        lhs, rhs = (other, self) if r_add_sub else (self, other)
+        pressure_result = _pressure_reference_arithmetic(
+            lhs, rhs, subtract=op is not operator.add
+        )
+        if pressure_result is not None:
+            return cast(Quantity[ValT], pressure_result)
 
         # Checks the temperatures at the unit level.
         new_units, other_units = op(self.units, other.units) or (
@@ -880,6 +945,15 @@ class Quantity(Generic[ValT]):
         """Validates dimensions of quantities."""
         if isinstance(other, Quantity) and (self.dimensions != other.dimensions):
             raise IncompatibleDimensions(from_unit=self.units, to_unit=other.units)
+        if (
+            isinstance(other, Quantity)
+            and self.units.pressure_reference != other.units.pressure_reference
+            and "gauge"
+            in (self.units.pressure_reference, other.units.pressure_reference)
+        ):
+            raise ProhibitedPressureReferenceOperation(
+                self.units, other.units, "compared with"
+            )
         elif (
             (not self.is_dimensionless)
             and (not isinstance(other, Quantity))
@@ -998,6 +1072,48 @@ def get_si_value(quantity: Quantity[ValT]) -> ValT:
             "quantity cannot be converted to a meaningful SI representation. "
             "Perhaps you didn't install numpy"
         )
+    )
+
+
+def _pressure_reference_arithmetic(
+    lhs: Quantity, rhs: Quantity, subtract: bool
+) -> Quantity | None:
+    """
+    Apply the gauge and absolute pressure rules to ``lhs`` +/- ``rhs``.
+
+    Returns ``None`` when neither operand is a gauge pressure with matching
+    dimensions, so the caller uses the standard arithmetic path.
+
+    Rules:
+    - gauge - gauge gives a pressure difference.
+    - gauge +/- difference gives a gauge pressure in the gauge operand's units.
+      Subtracting a gauge from a difference is not allowed.
+    - gauge + gauge and any gauge combined with an absolute pressure are not allowed.
+    """
+    lhs_ref = lhs.units.pressure_reference
+    rhs_ref = rhs.units.pressure_reference
+    if "gauge" not in (lhs_ref, rhs_ref) or lhs.dimensions != rhs.dimensions:
+        return None
+
+    lhs_si = get_si_value(lhs)
+    rhs_si = get_si_value(rhs)
+    if lhs_ref == "gauge" and rhs_ref == "gauge" and subtract:
+        difference = lhs.units.to_pressure_difference()
+        return Quantity(
+            value=(lhs_si - rhs_si) / difference.si_scaling_factor, units=difference
+        )
+
+    if {lhs_ref, rhs_ref} == {"gauge", "difference"} and (
+        lhs_ref == "gauge" or not subtract
+    ):
+        result_units = lhs.units if lhs_ref == "gauge" else rhs.units
+        si_value = lhs_si - rhs_si if subtract else lhs_si + rhs_si
+        return Quantity(
+            value=si_value / result_units.si_scaling_factor, units=result_units
+        )
+
+    raise ProhibitedPressureReferenceOperation(
+        lhs.units, rhs.units, "-" if subtract else "+"
     )
 
 

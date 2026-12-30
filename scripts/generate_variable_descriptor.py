@@ -58,6 +58,10 @@ variable_descriptor_file = (
 # Define the custom variables structure
 _D = QuantityDimensions
 
+# Pressure references of catalog variables. Gauge pressures need a reference
+# pressure to convert to absolute pressure.
+_PRESSURE_REFERENCES = {"GAUGE_PRESSURE": "gauge"}
+
 # Additional top-level catalog variables for general CFD quantities that are
 # not derived from QuantityDimensions introspection.
 additional_variables: list[tuple[str, str]] = [
@@ -161,7 +165,9 @@ def _generate_main_variables() -> str:
             if attr_name in QuantityDimensions._vector_quantities
             else "ScalarVariableDescriptor"
         )
-        lines.append(f"    {attr_name} = {kind}(Dimensions({dim_str}))")
+        reference = _PRESSURE_REFERENCES.get(attr_name)
+        reference_arg = f', reference="{reference}"' if reference else ""
+        lines.append(f"    {attr_name} = {kind}(Dimensions({dim_str}){reference_arg})")
         lines.append(f'    """{_describe(attr_name)}"""\n')
 
     return "\n".join(lines)

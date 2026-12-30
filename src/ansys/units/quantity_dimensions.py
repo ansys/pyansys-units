@@ -213,6 +213,7 @@ class QuantityDimensions:
     # Fluid pressure
     STATIC_PRESSURE = PRESSURE  # equivalent
     ABSOLUTE_PRESSURE = PRESSURE
+    GAUGE_PRESSURE = PRESSURE
     DYNAMIC_PRESSURE = PRESSURE
     TOTAL_PRESSURE = PRESSURE
     PRESSURE_COEFFICIENT = Dimensions()
