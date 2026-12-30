@@ -396,6 +396,15 @@ class VariableCatalog(VariableCatalogBase):
     FUEL_EFFICIENCY = ScalarVariableDescriptor(Dimensions({_B.LENGTH: -2.0}))
     """Distance traveled per unit volume of fuel consumed."""
 
+    GAUGE_PRESSURE = ScalarVariableDescriptor(
+        Dimensions({_B.MASS: 1.0, _B.LENGTH: -1.0, _B.TIME: -2.0}), reference="gauge"
+    )
+    """
+    Pressure measured relative to the ambient pressure.
+
+    Can be negative.
+    """
+
     HALF_LIFE = ScalarVariableDescriptor(Dimensions({_B.TIME: 1.0}))
     """Time required for a quantity to reduce to half its initial value."""
 

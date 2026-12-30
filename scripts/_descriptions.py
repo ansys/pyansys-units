@@ -28,6 +28,7 @@ each variable is visible to users and documentation tools.
 
 _descriptions: dict[str, str] = {
     "ABSOLUTE_PRESSURE": "Pressure measured relative to a perfect vacuum (zero reference).",
+    "GAUGE_PRESSURE": "Pressure measured relative to the ambient pressure. Can be negative.",
     "ABSORBANCE": "Logarithmic measure of the amount of light absorbed by a material.",
     "ABSORBED_DOSE_RATE": "Rate at which radiation energy is absorbed per unit mass.",
     "ACCELERATION": "Rate of change of velocity with respect to time.",

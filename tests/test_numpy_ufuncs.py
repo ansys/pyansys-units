@@ -439,6 +439,14 @@ def test_matmul_operator():
     assert _same(matrix @ vector, np.matmul(matrix, vector).value, "m N")
 
 
+def test_gauge_pressure_array_scaling_is_prohibited():
+    gauge = Quantity([1.0, 2.0], "psi_g")
+    with pytest.raises(ProhibitedOffsetUnitOperation):
+        _ = np.multiply(gauge, 2)
+    with pytest.raises(ProhibitedOffsetUnitOperation):
+        _ = gauge * [2.0, 3.0]
+
+
 def test_matmul_operator_errors():
     vector = Quantity([1.0, 2.0], "m")
     with pytest.raises(ProhibitedOffsetUnitOperation):

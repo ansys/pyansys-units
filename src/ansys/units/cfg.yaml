@@ -211,6 +211,11 @@ base_units:
 # <unit string>:
 #   composition: <units>
 #   factor: <value>
+#   reference: gauge | difference   (optional, pressure units only)
+#
+# A `reference` of `gauge` marks a gauge pressure, which is relative to ambient
+# pressure, and `difference` marks a pressure difference. Units without a
+# `reference` are absolute pressures.
 
 derived_units:
   min:
@@ -228,6 +233,28 @@ derived_units:
   bar:
     composition: Pa
     factor: 1.0e+05
+  bar_g:
+    composition: bar
+    factor: 1
+    reference: gauge
+  bar_a:
+    composition: bar
+    factor: 1
+  delta_bar:
+    composition: bar
+    factor: 1
+    reference: difference
+  Pa_g:
+    composition: Pa
+    factor: 1
+    reference: gauge
+  Pa_a:
+    composition: Pa
+    factor: 1
+  delta_Pa:
+    composition: Pa
+    factor: 1
+    reference: difference
   W:
     composition: N m s^-1
     factor: 1
@@ -264,6 +291,17 @@ derived_units:
   psi:
     composition: lbf inch^-2
     factor: 1
+  psi_g:
+    composition: psi
+    factor: 1
+    reference: gauge
+  psi_a:
+    composition: psi
+    factor: 1
+  delta_psi:
+    composition: psi
+    factor: 1
+    reference: difference
   lbf:
     composition: slug ft s^-2
     factor: 1

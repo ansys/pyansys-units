@@ -92,6 +92,11 @@ def test_catalog_all_groups_descriptors_by_subcategory():
     assert all(isinstance(d, VariableDescriptor) for d in groups["main"])
 
 
+def test_gauge_pressure_descriptor_carries_gauge_reference():
+    assert VariableCatalog.GAUGE_PRESSURE.reference == "gauge"
+    assert VariableCatalog.ABSOLUTE_PRESSURE.reference is None
+
+
 def test_catalog_add_to_new_subcategory():
     VariableCatalog.add("TEST_ONLY_SPEED", QuantityDimensions.VELOCITY, "test_only")
     try:

@@ -56,6 +56,12 @@ __all__ = (
     "N",
     "Pa",
     "bar",
+    "bar_g",
+    "bar_a",
+    "delta_bar",
+    "Pa_g",
+    "Pa_a",
+    "delta_Pa",
     "W",
     "J",
     "V",
@@ -68,6 +74,9 @@ __all__ = (
     "erg",
     "pdl",
     "psi",
+    "psi_g",
+    "psi_a",
+    "delta_psi",
     "lbf",
     "psf",
     "ohm",
@@ -123,6 +132,12 @@ h: Unit = Unit("h")  #: A predefined unit for a h
 N: Unit = Unit("N")  #: A predefined unit for a N
 Pa: Unit = Unit("Pa")  #: A predefined unit for a Pa
 bar: Unit = Unit("bar")  #: A predefined unit for a bar
+bar_g: Unit = Unit("bar_g")  #: A predefined unit for a bar_g
+bar_a: Unit = Unit("bar_a")  #: A predefined unit for a bar_a
+delta_bar: Unit = Unit("delta_bar")  #: A predefined unit for a delta_bar
+Pa_g: Unit = Unit("Pa_g")  #: A predefined unit for a Pa_g
+Pa_a: Unit = Unit("Pa_a")  #: A predefined unit for a Pa_a
+delta_Pa: Unit = Unit("delta_Pa")  #: A predefined unit for a delta_Pa
 W: Unit = Unit("W")  #: A predefined unit for a W
 J: Unit = Unit("J")  #: A predefined unit for a J
 V: Unit = Unit("V")  #: A predefined unit for a V
@@ -135,6 +150,9 @@ dyne: Unit = Unit("dyne")  #: A predefined unit for a dyne
 erg: Unit = Unit("erg")  #: A predefined unit for a erg
 pdl: Unit = Unit("pdl")  #: A predefined unit for a pdl
 psi: Unit = Unit("psi")  #: A predefined unit for a psi
+psi_g: Unit = Unit("psi_g")  #: A predefined unit for a psi_g
+psi_a: Unit = Unit("psi_a")  #: A predefined unit for a psi_a
+delta_psi: Unit = Unit("delta_psi")  #: A predefined unit for a delta_psi
 lbf: Unit = Unit("lbf")  #: A predefined unit for a lbf
 psf: Unit = Unit("psf")  #: A predefined unit for a psf
 ohm: Unit = Unit("ohm")  #: A predefined unit for a ohm

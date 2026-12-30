@@ -19,6 +19,12 @@ Unit
 .. autoexception:: ansys.units.unit.PrefixedOffsetUnit
    :show-inheritance:
 
+.. autoexception:: ansys.units.unit.PressureReferenceError
+   :show-inheritance:
+
+.. autoexception:: ansys.units.unit.ProhibitedPressureReferenceOperation
+   :show-inheritance:
+
 .. autoexception:: ansys.units.unit.IncorrectUnits
    :show-inheritance:
 

@@ -23,7 +23,7 @@
 """Provides ``QuantityType`` class."""
 
 import os
-from typing import TYPE_CHECKING, TypedDict
+from typing import TYPE_CHECKING, NotRequired, TypedDict
 
 import yaml
 
@@ -68,6 +68,7 @@ _base_units: dict[str, _BaseUnitInfo] = qc_data["base_units"]
 class _DerivedUnitInfo(TypedDict):
     composition: str
     factor: float
+    reference: NotRequired[str]
 
 
 _derived_units: dict[str, _DerivedUnitInfo] = qc_data["derived_units"]

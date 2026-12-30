@@ -15,6 +15,7 @@ code to work with physical quantities.
    strings
    angles
    temperature
+   pressure
    numpy
    serialization
    plot
