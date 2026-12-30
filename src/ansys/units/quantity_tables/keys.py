@@ -78,6 +78,17 @@ UnitKey = Literal[
     "cal",
     "coulomb",
     "tonne",
+    "atm",
+    "Torr",
+    "mmHg",
+    "inHg",
+    "P",
+    "St",
+    "rpm",
+    "mph",
+    "knot",
+    "kWh",
+    "kgf",
 ]
 
 MassKey = Literal[

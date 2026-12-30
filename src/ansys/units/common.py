@@ -78,6 +78,17 @@ __all__ = (
     "cal",
     "coulomb",
     "tonne",
+    "atm",
+    "Torr",
+    "mmHg",
+    "inHg",
+    "P",
+    "St",
+    "rpm",
+    "mph",
+    "knot",
+    "kWh",
+    "kgf",
 )
 
 kg: Unit = Unit("kg")  #: A predefined unit for a kg
@@ -134,3 +145,14 @@ BTU: Unit = Unit("BTU")  #: A predefined unit for a BTU
 cal: Unit = Unit("cal")  #: A predefined unit for a cal
 coulomb: Unit = Unit("coulomb")  #: A predefined unit for a coulomb
 tonne: Unit = Unit("tonne")  #: A predefined unit for a tonne
+atm: Unit = Unit("atm")  #: A predefined unit for a atm
+Torr: Unit = Unit("Torr")  #: A predefined unit for a Torr
+mmHg: Unit = Unit("mmHg")  #: A predefined unit for a mmHg
+inHg: Unit = Unit("inHg")  #: A predefined unit for a inHg
+P: Unit = Unit("P")  #: A predefined unit for a P
+St: Unit = Unit("St")  #: A predefined unit for a St
+rpm: Unit = Unit("rpm")  #: A predefined unit for a rpm
+mph: Unit = Unit("mph")  #: A predefined unit for a mph
+knot: Unit = Unit("knot")  #: A predefined unit for a knot
+kWh: Unit = Unit("kWh")  #: A predefined unit for a kWh
+kgf: Unit = Unit("kgf")  #: A predefined unit for a kgf
