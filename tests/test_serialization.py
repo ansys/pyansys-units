@@ -522,6 +522,12 @@ def test_pickle_custom_units(micron_registry: UnitRegistry):
     assert registry.micron == micron_registry.micron
 
 
+def test_products_with_bare_gram_round_trip():
+    product = Quantity(2.0, "Pa") * Quantity(1.0, "g")
+    _assert_same(pickle.loads(pickle.dumps(product)), product)
+    assert Unit.from_dict(product.units.to_dict()).name == "Pa g"
+
+
 def test_unpickling_legacy_unit_state():
     legacy = Unit.__new__(Unit)
     legacy.__setstate__(dict(Unit("kg").__dict__))

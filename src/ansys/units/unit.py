@@ -22,7 +22,9 @@
 
 from __future__ import annotations
 
-from collections.abc import Mapping, Sequence
+from collections.abc import Generator, Mapping, Sequence
+from contextlib import contextmanager
+from contextvars import ContextVar
 import functools
 import os
 from typing import TYPE_CHECKING, Any, overload
@@ -139,7 +141,8 @@ class Unit:
             units = _table_to_units(table=table)
 
         if units:
-            _check_pressure_suffix(units)
+            if not _trusted_unit_names.get():
+                _check_pressure_suffix(units)
             self._name = _condense(units)
             _dimensions = _units_to_dim(units=units)
             self._dimensions = Dimensions(_dimensions)
@@ -796,6 +799,25 @@ def _si_data(
     return _condense(si_units), si_scaling_factor, si_offset
 
 
+_trusted_unit_names: ContextVar[bool] = ContextVar("_trusted_unit_names", default=False)
+
+
+@contextmanager
+def _trusted_unit_names_context() -> Generator[None]:
+    """
+    Skip the user-input checks while the library rebuilds a unit name it produced.
+
+    A product such as ``Pa*g`` is composed by the library, so its name contains a bare
+    ``g`` after a pressure term. Rebuilding that name from its composition or serialized
+    form must succeed, while ``Unit("Pa g")`` typed by a user is still rejected.
+    """
+    token = _trusted_unit_names.set(True)
+    try:
+        yield
+    finally:
+        _trusted_unit_names.reset(token)
+
+
 def _arithmetic_result(units: str) -> Unit:
     """
     Build the unit produced by multiplying, dividing, or raising units to a power.
@@ -805,7 +827,8 @@ def _arithmetic_result(units: str) -> Unit:
     the terms cancel down to a bare offset unit, return the matching temperature
     difference unit rather than an absolute temperature.
     """
-    unit = Unit(_condense(units))
+    with _trusted_unit_names_context():
+        unit = Unit(_condense(units))
     if unit.has_offset:
         return unit.to_temperature_difference()
     return unit
@@ -843,6 +866,7 @@ _PRESSURE_DIMENSIONS = Dimensions(
 )
 
 
+@functools.lru_cache(maxsize=1024)
 def _pressure_reference_of(name: str) -> str | None:
     """
     Get the pressure reference of a single-term unit name.

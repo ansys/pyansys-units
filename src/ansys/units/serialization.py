@@ -55,7 +55,7 @@ from ansys.units._unit_parsing import (
     suggest_units,
 )
 from ansys.units.quantity import Quantity
-from ansys.units.unit import Unit
+from ansys.units.unit import Unit, _trusted_unit_names_context
 from ansys.units.unit_registry import UnitRegistry
 
 _RESERVED_KEYS = frozenset({"value", "units", "unit_definition"})
@@ -189,7 +189,8 @@ def resolve_unit(
             unit = None
     if unit is None:
         try:
-            unit = Unit(name)
+            with _trusted_unit_names_context():
+                unit = Unit(name)
         except (ValueError, TypeError, KeyError) as error:
             if definition is None:
                 raise _unresolvable(name, error, registry) from error
@@ -227,7 +228,8 @@ def _unresolvable(
 def _resolvable_by_name(unit: Unit) -> bool:
     """True if the unit is rebuilt exactly from its name without a registry."""
     try:
-        return _same_definition(Unit(unit.name), unit)
+        with _trusted_unit_names_context():
+            return _same_definition(Unit(unit.name), unit)
     except (ValueError, TypeError, KeyError):
         return False
 
@@ -253,7 +255,8 @@ def _unit_from_definition(name: str, definition: Mapping[str, Any]) -> Unit:
         or factor <= 0
     ):
         raise ValueError("`unit_definition.factor` must be a positive finite number.")
-    unit = Unit(copy_from=Unit(composition))
+    with _trusted_unit_names_context():
+        unit = Unit(copy_from=Unit(composition))
     unit._si_scaling_factor = float(factor)
     unit._name = name
     return unit

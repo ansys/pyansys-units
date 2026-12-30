@@ -1088,6 +1088,13 @@ def test_gauge_pressure_comparison_allowed_for_matching_reference():
     assert Quantity(10.0, "psig") == Quantity(10.0, "psig")
 
 
+def test_product_with_bare_gram_is_not_rejected():
+    # Products are composed by the library, so a bare "g" is allowed in their names.
+    product = Quantity(2.0, "Pa") * Quantity(1.0, "g")
+    assert product.units.name == "Pa g"
+    assert product.value == pytest.approx(2.0)
+
+
 def test_quantity_compatible_units():
     assert Quantity(1, "Pa").compatible_units() == Unit("Pa").compatible_units()
     assert "bar" in Quantity(1, "Pa").compatible_units()
