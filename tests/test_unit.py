@@ -123,7 +123,7 @@ def test_copy():
 def test_compatibility():
     ureg = UnitRegistry()
     length_units = {"cm", "in", "m", "inch"}
-    force_units = {"dyne", "lbf", "pdl"}
+    force_units = {"dyne", "lbf", "pdl", "kgf"}
     temperature_difference_units = {"delta_C", "delta_R", "delta_F"}
 
     assert ureg.ft.compatible_units() == length_units

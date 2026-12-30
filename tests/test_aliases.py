@@ -26,6 +26,7 @@ import pytest
 
 from ansys.units import Quantity, Unit, UnitRegistry
 from ansys.units._constants import _aliases
+from ansys.units._unit_parsing import UnconfiguredUnit
 from ansys.units.unit_registry import AliasAlreadyRegistered
 
 
@@ -207,3 +208,97 @@ class TestConversionWithAlias:
         q = Quantity(1, "meter")
         q_ft = q.to("ft")
         assert abs(q_ft.value - 3.280839895013123) < 1e-6
+
+
+class TestEngineeringAliases:
+    """Engineering spellings resolve to their canonical units."""
+
+    @pytest.mark.parametrize(
+        ("alias", "canonical"),
+        [
+            ("degC", "C"),
+            ("\u00b0C", "C"),
+            ("\u2103", "C"),
+            ("degF", "F"),
+            ("\u00b0F", "F"),
+            ("\u2109", "F"),
+            ("hr", "h"),
+            ("L", "l"),
+            ("Btu", "BTU"),
+            ("RPM", "rpm"),
+            ("kn", "knot"),
+            ("t", "tonne"),
+            ("poise", "P"),
+        ],
+    )
+    def test_alias_resolves_to_canonical(self, alias: str, canonical: str) -> None:
+        assert Unit(alias).name == canonical
+
+
+class TestEngineeringUnitConversions:
+    """New engineering units convert to SI with the expected values."""
+
+    @pytest.mark.parametrize(
+        ("value", "units", "target", "expected"),
+        [
+            (20, "\u00b0C", "K", 293.15),
+            (68, "\u00b0F", "K", 293.15),
+            (1, "atm", "Pa", 101325.0),
+            (1, "Torr", "Pa", 133.32236842105263),
+            (1, "mmHg", "Pa", 133.322387415),
+            (1, "inHg", "Pa", 3386.389),
+            (50, "cP", "Pa s", 0.05),
+            (1, "P", "Pa s", 0.1),
+            (1, "cSt", "m^2 s^-1", 1e-6),
+            (1, "St", "m^2 s^-1", 1e-4),
+            (3000, "rpm", "rad s^-1", 3000 * 2 * 3.141592653589793 / 60),
+            (10, "mph", "m s^-1", 4.4704),
+            (5, "kn", "m s^-1", 5 * 1852 / 3600),
+            (1, "kWh", "J", 3.6e6),
+            (1, "kgf", "N", 9.80665),
+            (2, "t", "kg", 2000.0),
+            (1, "hr", "s", 3600.0),
+            (1, "L", "m^3", 0.001),
+            (1, "Btu", "J", 1055.056),
+        ],
+    )
+    def test_conversion(
+        self, value: float, units: str, target: str, expected: float
+    ) -> None:
+        assert Quantity(value, units).to(target).value == pytest.approx(expected)
+
+    def test_temperature_alias_keeps_offset(self):
+        assert Unit("degC").si_offset == Unit("C").si_offset == 273.15
+        assert Unit("degF").si_offset == Unit("F").si_offset == 459.67
+
+    def test_cp_equals_mpa_s(self):
+        assert Quantity(1, "cP").to("mPa s").value == pytest.approx(1.0)
+
+    def test_cst_equals_mm2_per_s(self):
+        assert Quantity(1, "cSt").to("mm^2 s^-1").value == pytest.approx(1.0)
+
+
+class TestEngineeringAmbiguityRegressions:
+    """Explicit unit names win over prefix decomposition, so existing strings keep their meaning."""
+
+    def test_ft_is_still_foot_not_femto_tonne(self):
+        assert Unit("ft").dimensions == Unit("m").dimensions
+        assert Unit("ft").si_scaling_factor == pytest.approx(0.3048)
+
+    def test_pa_unchanged(self):
+        assert Unit("Pa").si_scaling_factor == 1.0
+        assert Unit("Pa").name == "Pa"
+
+    def test_st_is_stokes_not_s_tonne(self):
+        assert Unit("St") != Unit("S t")
+        assert Unit("St").name == "St"
+
+    def test_mmhg_is_not_mm_times_hg(self):
+        assert Unit("mmHg").name == "mmHg"
+
+    def test_min_still_minute(self):
+        assert Unit("min").si_scaling_factor == 60.0
+
+    def test_unknown_k_prefixed_term_still_rejected(self):
+        with pytest.raises(UnconfiguredUnit):
+            Unit("kt")

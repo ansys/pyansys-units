@@ -50,6 +50,85 @@ configuration file. Some examples:
      - ``Hz``
    * - ``liter`` / ``litre``
      - ``l``
+   * - ``degC`` / ``°C`` / ``℃``
+     - ``C``
+   * - ``degF`` / ``°F`` / ``℉``
+     - ``F``
+   * - ``hr``
+     - ``h``
+   * - ``L``
+     - ``l``
+   * - ``Btu``
+     - ``BTU``
+   * - ``RPM``
+     - ``rpm``
+   * - ``kn``
+     - ``knot``
+   * - ``t`` (metric tonne)
+     - ``tonne``
+   * - ``poise``
+     - ``P``
+
+Engineering units
+-----------------
+
+The following units are also built in. Prefixes such as ``c`` work on them
+(for example ``cP`` and ``cSt``):
+
+.. list-table::
+   :header-rows: 1
+   :widths: 20 40 40
+
+   * - Unit
+     - Definition
+     - SI equivalent
+   * - ``atm``
+     - standard atmosphere
+     - 101325 Pa
+   * - ``Torr``
+     - 1/760 atm
+     - 133.322 Pa
+   * - ``mmHg``
+     - millimetre of mercury
+     - 133.322 Pa
+   * - ``inHg``
+     - inch of mercury
+     - 3386.389 Pa
+   * - ``P``
+     - poise, dynamic viscosity
+     - 0.1 Pa s
+   * - ``St``
+     - stokes, kinematic viscosity
+     - 1e-4 m^2 s^-1
+   * - ``rpm``
+     - revolutions per minute
+     - 2π/60 rad s^-1
+   * - ``mph``
+     - miles per hour
+     - 0.44704 m s^-1
+   * - ``knot``
+     - nautical mile per hour
+     - 1852/3600 m s^-1
+   * - ``kWh``
+     - kilowatt-hour
+     - 3.6e6 J
+   * - ``kgf``
+     - kilogram-force
+     - 9.80665 N
+
+Resolution order
+----------------
+
+When a term in a unit string is read, PyAnsys Units checks these in order:
+
+1. An alias, which is replaced by its canonical unit name.
+2. An exact base or derived unit name, such as ``ft`` (foot) or ``St``
+   (stokes).
+3. A prefix followed by a unit name, such as ``kPa`` or ``cSt``.
+
+Because explicit names are checked first, existing strings keep their
+meaning. For example, ``ft`` is foot and not femto-tonne, and ``St`` is stokes
+and not ``S`` times ``t``.
 
 Using aliases
 -------------

@@ -44,7 +44,7 @@ class _QuantityType:
 file_dir = os.path.dirname(__file__)
 qc_path = os.path.join(file_dir, "cfg.yaml")
 
-with open(qc_path, "r") as qc_yaml:
+with open(qc_path, "r", encoding="utf-8") as qc_yaml:
     qc_data = yaml.safe_load(qc_yaml)
 
 _multipliers: dict[str, float] = qc_data["multipliers"]

@@ -294,6 +294,39 @@ derived_units:
   tonne:
     composition: kg
     factor: 1000
+  atm:
+    composition: Pa
+    factor: 101325
+  Torr:
+    composition: Pa
+    factor: 133.32236842105263
+  mmHg:
+    composition: Pa
+    factor: 133.322387415
+  inHg:
+    composition: Pa
+    factor: 3386.389
+  P:
+    composition: Pa s
+    factor: 0.1
+  St:
+    composition: m^2 s^-1
+    factor: 0.0001
+  rpm:
+    composition: rev min^-1
+    factor: 1
+  mph:
+    composition: ft h^-1
+    factor: 5280
+  knot:
+    composition: m h^-1
+    factor: 1852
+  kWh:
+    composition: W h
+    factor: 1000
+  kgf:
+    composition: N
+    factor: 9.80665
 
 # Aliases
 # -------
@@ -334,3 +367,16 @@ aliases:
   gallon: gal
   foot: ft
   feet: ft
+  degC: C
+  "°C": C
+  "℃": C
+  degF: F
+  "°F": F
+  "℉": F
+  hr: h
+  L: l
+  Btu: BTU
+  RPM: rpm
+  kn: knot
+  t: tonne
+  poise: P
