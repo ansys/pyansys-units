@@ -9,10 +9,10 @@ ambient pressure (*gauge* pressure). PyAnsys Units provides separate units for
 each, along with units for pressure differences.
 
 - Absolute pressure units, such as ``Pa``, ``bar``, and ``psi``, are measured
-  from a perfect vacuum. The explicit forms ``Paa``, ``bara``, and ``psia`` are
+  from a perfect vacuum. The explicit forms ``Pa_a``, ``bar_a``, and ``psi_a`` are
   also absolute.
-- Gauge pressure units, such as ``Pag``, ``barg``, and ``psig``, are measured
-  relative to ambient pressure. Prefixed forms, such as ``kPag``, are also gauge
+- Gauge pressure units, such as ``Pa_g``, ``bar_g``, and ``psi_g``, are measured
+  relative to ambient pressure. Prefixed forms, such as ``kPa_g``, are also gauge
   pressures.
 - Pressure difference units, such as ``delta_Pa``, ``delta_bar``, and
   ``delta_psi``, are the difference between two pressures.
@@ -24,12 +24,12 @@ Gauge and absolute units are told apart by their names. The unit's
 
     from ansys.units import Quantity, Unit
 
-    Unit("psig").pressure_reference  # "gauge"
-    Unit("psia").pressure_reference  # None (absolute)
+    Unit("psi_g").pressure_reference  # "gauge"
+    Unit("psi_a").pressure_reference  # None (absolute)
     Unit("delta_psi").pressure_reference  # "difference"
 
-Writing the suffix as a separate term, such as ``Pa g`` or ``psi a``, raises a
-``UnitExpressionError``. Use ``Pag`` or ``psig`` instead.
+Writing the suffix as a separate term, such as ``Pa g`` or ``psi a``, is rejected by
+``Unit``, ``Quantity``, and ``Quantity.from_string``. Use ``Pa_g`` or ``psi_g`` instead.
 
 Convert gauge and absolute pressures
 ------------------------------------
@@ -42,17 +42,19 @@ with the same dimensions. Pass it as a keyword argument:
 
     from ansys.units import Quantity
 
-    gauge = Quantity(10, "psig")
-    gauge.to("psia", reference=Quantity(14.7, "psia"))  # approximately 24.7 psia
+    gauge = Quantity(10, "psi_g")
+    gauge.to("psi_a", reference=Quantity(14.7, "psi_a"))  # approximately 24.7 psi_a
 
-    Quantity(200000, "Pa").to("barg", reference=Quantity(1, "bar"))  # Quantity(1.0, "barg")
+    Quantity(200000, "Pa").to(
+        "bar_g", reference=Quantity(1, "bar")
+    )  # Quantity(1.0, "bar_g")
 
-Conversions between units with the same reference, such as ``barg`` to ``kPag``,
+Conversions between units with the same reference, such as ``bar_g`` to ``kPa_g``,
 do not need a reference:
 
 .. code:: python
 
-    Quantity(1, "barg").to("kPag")  # Quantity(100.0, "kPag")
+    Quantity(1, "bar_g").to("kPa_g")  # Quantity(100.0, "kPa_g")
 
 A gauge pressure can't be converted to a pressure difference, which raises
 ``PressureReferenceError``. To get the difference unit with the same scale, use
@@ -60,8 +62,8 @@ A gauge pressure can't be converted to a pressure difference, which raises
 
 .. code:: python
 
-    Unit("psig").to_pressure_difference()  # Unit("delta_psi")
-    Unit("kPag").to_pressure_difference()  # Unit("delta_Pa")
+    Unit("psi_g").to_pressure_difference()  # Unit("delta_psi")
+    Unit("kPa_g").to_pressure_difference()  # Unit("delta_Pa")
 
 Arithmetic with gauge pressures
 -------------------------------
@@ -76,9 +78,9 @@ The result of addition and subtraction depends on the references of the operands
 
     from ansys.units import Quantity
 
-    Quantity(20, "psig") - Quantity(10, "psig")  # Quantity(10.0, "delta_psi")
-    Quantity(10, "psig") + Quantity(5, "delta_psi")  # Quantity(15.0, "psig")
-    Quantity(5, "delta_psi") + Quantity(10, "psig")  # Quantity(15.0, "psig")
+    Quantity(20, "psi_g") - Quantity(10, "psi_g")  # Quantity(10.0, "delta_psi")
+    Quantity(10, "psi_g") + Quantity(5, "delta_psi")  # Quantity(15.0, "psi_g")
+    Quantity(5, "delta_psi") + Quantity(10, "psi_g")  # Quantity(15.0, "psi_g")
 
 Other combinations of gauge and absolute pressures raise a
 ``ProhibitedPressureReferenceOperation`` error. For example, adding two gauge
@@ -86,11 +88,11 @@ pressures or adding a gauge pressure to an absolute pressure is not allowed:
 
 .. code:: python
 
-    Quantity(10, "psig") + Quantity(
-        10, "psig"
+    Quantity(10, "psi_g") + Quantity(
+        10, "psi_g"
     )  # raises ProhibitedPressureReferenceOperation
-    Quantity(10, "psig") + Quantity(
-        10, "psia"
+    Quantity(10, "psi_g") + Quantity(
+        10, "psi_a"
     )  # raises ProhibitedPressureReferenceOperation
 
 Comparisons follow the same rule. Gauge pressures can be compared with other gauge

@@ -233,22 +233,22 @@ derived_units:
   bar:
     composition: Pa
     factor: 1.0e+05
-  barg:
+  bar_g:
     composition: bar
     factor: 1
     reference: gauge
-  bara:
+  bar_a:
     composition: bar
     factor: 1
   delta_bar:
     composition: bar
     factor: 1
     reference: difference
-  Pag:
+  Pa_g:
     composition: Pa
     factor: 1
     reference: gauge
-  Paa:
+  Pa_a:
     composition: Pa
     factor: 1
   delta_Pa:
@@ -291,11 +291,11 @@ derived_units:
   psi:
     composition: lbf inch^-2
     factor: 1
-  psig:
+  psi_g:
     composition: psi
     factor: 1
     reference: gauge
-  psia:
+  psi_a:
     composition: psi
     factor: 1
   delta_psi:

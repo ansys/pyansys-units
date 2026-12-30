@@ -485,13 +485,15 @@ class Quantity(Generic[ValT]):
         PressureReferenceError
             If a gauge pressure conversion has no valid ``reference``, or if the
             conversion is between a gauge pressure and a pressure difference.
+        TypeError
+            If ``reference`` is not a ``Quantity``.
 
         Examples
         --------
         >>> speed_si = Quantity(value=5, units="m s^-1")
         >>> speed_bt = speed_si.to("ft s^-1")
-        >>> gauge = Quantity(10, "psig")
-        >>> absolute = gauge.to("psia", reference=Quantity(14.7, "psia"))
+        >>> gauge = Quantity(10, "psi_g")
+        >>> absolute = gauge.to("psi_a", reference=Quantity(14.7, "psi_a"))
         """
 
         if not isinstance(to_units, Unit):
@@ -532,6 +534,7 @@ class Quantity(Generic[ValT]):
                 + "requires a reference. Pass an absolute pressure with "
                 + "`reference=`, for example `reference=Quantity(101325, 'Pa')`."
             )
+        reference = _require_quantity_reference(reference)
         if reference.units.pressure_reference is not None or (
             reference.dimensions != self.dimensions
         ):
@@ -1073,6 +1076,16 @@ def get_si_value(quantity: Quantity[ValT]) -> ValT:
             "Perhaps you didn't install numpy"
         )
     )
+
+
+def _require_quantity_reference(reference: object) -> Quantity:
+    """Return ``reference`` as a Quantity, rejecting other types at runtime."""
+    if not isinstance(reference, Quantity):
+        raise TypeError(
+            "`reference` must be a Quantity, for example "
+            + f"`reference=Quantity(101325, 'Pa')`, not {type(reference).__name__}."
+        )
+    return reference
 
 
 def _pressure_reference_arithmetic(

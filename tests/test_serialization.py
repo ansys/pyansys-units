@@ -336,6 +336,17 @@ def test_from_string_errors(text: object, error: type[Exception]):
         Quantity.from_string(text)
 
 
+@pytest.mark.parametrize("text", ["1 Pa g", "30 psi a", "2 bar g"])
+def test_from_string_rejects_separate_pressure_reference(text: str):
+    # Regression: "1 Pa g" used to parse silently as pascal x gram.
+    with pytest.raises(UnresolvableUnit, match="separate term"):
+        Quantity.from_string(text)
+
+
+def test_from_string_accepts_attached_pressure_reference():
+    assert Quantity.from_string("1 Pa_g").units == Unit("Pa_g")
+
+
 def test_from_string_rejects_summarized_arrays():
     large = Quantity(np.arange(2000.0), "m")
     with pytest.raises(ValueError, match="summarized"):

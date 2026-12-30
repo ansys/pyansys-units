@@ -204,6 +204,12 @@ def test_to_temperature_difference_without_counterpart(
         ("C^2", False),
         ("kg C", False),
         ("W m^-1 C^-1", False),
+        # Gauge pressures are offset-based, absolute pressures and differences are not.
+        ("psi_g", True),
+        ("bar_g", True),
+        ("psi_a", False),
+        ("delta_psi", False),
+        ("Pa_g s", False),
     ],
 )
 def test_has_offset(name: str, expected: bool):
@@ -272,19 +278,19 @@ def test_prohibited_offset_unit_operation_error():
 @pytest.mark.parametrize(
     ("name", "reference"),
     [
-        ("psig", "gauge"),
-        ("barg", "gauge"),
-        ("Pag", "gauge"),
-        ("kPag", "gauge"),
-        ("psia", None),
-        ("bara", None),
-        ("Paa", None),
+        ("psi_g", "gauge"),
+        ("bar_g", "gauge"),
+        ("Pa_g", "gauge"),
+        ("kPa_g", "gauge"),
+        ("psi_a", None),
+        ("bar_a", None),
+        ("Pa_a", None),
         ("Pa", None),
         ("psi", None),
         ("delta_psi", "difference"),
         ("delta_bar", "difference"),
         ("delta_Pa", "difference"),
-        ("Pag s", None),
+        ("Pa_g s", None),
     ],
 )
 def test_pressure_reference(name: str, reference: str | None):
@@ -300,10 +306,10 @@ def test_pressure_reference_must_be_attached_to_unit_name(name: str):
 @pytest.mark.parametrize(
     ("name", "expected"),
     [
-        ("psig", "delta_psi"),
-        ("barg", "delta_bar"),
-        ("Pag", "delta_Pa"),
-        ("kPag", "delta_Pa"),
+        ("psi_g", "delta_psi"),
+        ("bar_g", "delta_bar"),
+        ("Pa_g", "delta_Pa"),
+        ("kPa_g", "delta_Pa"),
     ],
 )
 def test_to_pressure_difference(name: str, expected: str):

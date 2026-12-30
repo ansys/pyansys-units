@@ -290,13 +290,15 @@ class Unit:
     @property
     def has_offset(self) -> bool:
         """
-        True if the unit is a non-multiplicative (offset-based) unit, such as ``C``.
+        True if the unit is a non-multiplicative (offset-based) unit.
 
-        Offset units inside compound units (for example ``W m^-1 C^-1``) are interpreted
-        as temperature differences and convert without an offset, so such compound units
+        This covers temperature units such as ``C`` and gauge pressure units such as
+        ``psi_g``, whose zero is not the zero of the underlying quantity. Offset units
+        inside compound units (for example ``W m^-1 C^-1``) are interpreted as
+        temperature differences and convert without an offset, so such compound units
         are multiplicative.
         """
-        return self.si_offset != 0
+        return self.si_offset != 0 or self.pressure_reference == "gauge"
 
     @property
     def is_absolute_temperature(self) -> bool:
@@ -365,7 +367,7 @@ class Unit:
         -------
         Unit
             Pressure difference unit with the same scaling factor. If no configured
-            difference unit has that scale, such as for ``kPag``, ``delta_Pa`` is
+            difference unit has that scale, such as for ``kPa_g``, ``delta_Pa`` is
             returned.
         """
         for name, info in _derived_units.items():
@@ -829,7 +831,9 @@ def _arithmetic_result(units: str) -> Unit:
     """
     with _trusted_unit_names_context():
         unit = Unit(_condense(units))
-    if unit.has_offset:
+    # Only temperature offsets need a difference unit. A gauge term that cancels down
+    # to a bare pressure, such as ``Pa_g s`` divided by ``s``, is kept as it is.
+    if unit.si_offset != 0:
         return unit.to_temperature_difference()
     return unit
 
@@ -871,8 +875,8 @@ def _pressure_reference_of(name: str) -> str | None:
     """
     Get the pressure reference of a single-term unit name.
 
-    Only a single term, such as ``psig`` or ``kPag``, can carry a reference, so compound
-    expressions such as ``Pag s`` return ``None``.
+    Only a single term, such as ``psi_g`` or ``kPa_g``, can carry a reference, so
+    compound expressions such as ``Pa_g s`` return ``None``.
     """
     if " " in name:
         return None
@@ -892,8 +896,8 @@ def _check_pressure_suffix(units: str) -> None:
     """
     Reject a pressure reference written as a separate term, such as ``Pa g``.
 
-    The gauge and absolute forms must be attached to the unit name, for example ``Pag``
-    or ``psia``.
+    The gauge and absolute forms must be attached to the unit name, for example ``Pa_g``
+    or ``psi_a``.
     """
     terms = units.split(" ")
     for index in range(1, len(terms)):
@@ -945,10 +949,19 @@ class ProhibitedOffsetUnitOperation(TypeError):
     """Raised when an offset-based unit is used in an invalid operation."""
 
     def __init__(self, unit: "Unit", op: str):
+        if unit.pressure_reference == "gauge":
+            advice = (
+                "Convert to an absolute pressure with `reference=` first (for example "
+                + "'psi_a'), or use a pressure difference unit (for example 'delta_psi')."
+            )
+        else:
+            advice = (
+                "Use a ratio-scale unit (for example 'K' or 'R') or a temperature "
+                + "difference unit (for example 'delta_C') instead."
+            )
         super().__init__(
             f"'{unit.name}' is a non-multiplicative (offset-based) unit and cannot be used "
-            + f"with the '{op}' operation. Use a ratio-scale unit (for example 'K' or 'R') or "
-            + "a temperature difference unit (for example 'delta_C') instead."
+            + f"with the '{op}' operation. {advice}"
         )
 
 

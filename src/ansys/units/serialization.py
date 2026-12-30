@@ -55,7 +55,7 @@ from ansys.units._unit_parsing import (
     suggest_units,
 )
 from ansys.units.quantity import Quantity
-from ansys.units.unit import Unit, _trusted_unit_names_context
+from ansys.units.unit import Unit, _check_pressure_suffix, _trusted_unit_names_context
 from ansys.units.unit_registry import UnitRegistry
 
 _RESERVED_KEYS = frozenset({"value", "units", "unit_definition"})
@@ -346,6 +346,12 @@ def quantity_from_string(text: str, registry: UnitRegistry | None = None) -> Qua
         except ValueError:
             raise ValueError(f"Cannot parse a number from {number!r}.") from None
         name = name.strip()
+    # Text is user input, so a separate pressure reference such as "Pa g" is rejected
+    # here, as it is by Quantity(). Only names the library composes may contain it.
+    try:
+        _check_pressure_suffix(name)
+    except UnitExpressionError as error:
+        raise _unresolvable(name, error, registry) from error
     return Quantity(value, resolve_unit(name, None, registry))
 
 
