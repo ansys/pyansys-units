@@ -55,13 +55,19 @@ QuantityKindT = TypeVar(
 
 @dataclass(frozen=True, unsafe_hash=True)
 class VariableDescriptor(Generic[QuantityKindT]):
-    """Defines a physical quantity variable descriptor."""
+    """
+    Defines a physical quantity variable descriptor.
+
+    Attributes
+    ----------
+    reference : str or None
+        Pressure reference of the variable. ``"gauge"`` marks gauge pressure, and
+        ``None`` marks every other variable.
+    """
 
     dimension: Dimensions
     name: str = field(init=False)
     reference: str | None = None
-    """Pressure reference of the variable, ``"gauge"`` for gauge pressure, else
-    ``None``."""
 
     def __set_name__(self, _: type, name: str) -> None:
         object.__setattr__(self, "name", _validate_and_transform_variable(name))
