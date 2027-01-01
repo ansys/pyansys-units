@@ -29,8 +29,8 @@ dependencies = [
 [project.optional-dependencies]
 doc = [
     "ansys-sphinx-theme==1.12.1",
-    "pdf2image==1.17.0",
-    "quarto-cli==1.11.9",
+    "pdf2image==1.17.1",
+    "quarto-cli==1.11.10",
     "matplotlib==3.11.2",
     "numpydoc==1.11.0",
     "Sphinx==9.1.1",
@@ -66,7 +66,7 @@ ci_types = [
     "pytest-cov==7.1.0",
     "pytest-mock==3.17.0",
     "pint==0.26.2",
-    "black==26.10.1"
+    "black==26.12.0"
 ]
 
 [project.urls]
